@@ -1,1 +1,30 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+	--surface: #f9f9ff;
+	--surface-container-lowest: #ffffff;
+	--surface-container-low: #f0f3ff;
+	--surface-container: #e7eeff;
+	--surface-container-high: #dee8ff;
+	--surface-bright: #f4f6ff;
+	--surface-variant: #dce3f5;
+	--primary: #002045;
+	--primary-container: #1a365d;
+	--primary-fixed: #4a7cbf;
+	--on-surface: #1a1c22;
+	--on-surface-variant: #44474f;
+	--outline-variant: #c4c7d0;
+	--secondary: #2e6b4f;
+	--on-tertiary-container: #b56a00;
+	--error: #ba1a1a;
+}
+
+html,
+body {
+	margin: 0;
+	background: var(--surface);
+	color: var(--on-surface);
+	font-family: Inter, sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
