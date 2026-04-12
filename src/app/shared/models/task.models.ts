@@ -27,3 +27,15 @@ export interface ClaimTaskResponse {
   status: 'IN_PROGRESS' | string;
   message: string;
 }
+
+export interface CompleteTaskRequest {
+  formData: Record<string, string>;
+}
+
+export interface CompleteTaskResponse {
+  instanceId: string;
+  taskId: string;
+  taskStatus: 'COMPLETED' | string;
+  instanceStatus: 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | string;
+  message: string;
+}

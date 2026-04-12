@@ -1,9 +1,9 @@
 import { Injectable, inject, signal, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs/operators';
 import type { Observable } from 'rxjs';
 import type { LoginRequest, LoginResponse } from '../../shared/models/auth.models';
+import { ApiService } from '../api/api.service';
 
 export interface AuthUser {
   email: string;
@@ -13,16 +13,17 @@ export interface AuthUser {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ApiService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   // Token persistido en localStorage y expuesto como Signal
   readonly token = signal<string | null>(this.isBrowser ? localStorage.getItem('auth_token') : null);
   readonly currentUser = signal<AuthUser | null>(this.readStoredUser());
+  readonly currentRole = signal<string | null>(this.currentUser()?.role ?? this.decodeRoleFromToken());
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>('/api/v1/auth/login', credentials).pipe(
+    return this.api.post<LoginResponse>('/api/v1/auth/login', credentials).pipe(
       tap((res) => {
         this.setToken(res.token);
         this.setUser({ email: res.email, role: res.role, fullName: res.fullName });
@@ -35,6 +36,7 @@ export class AuthService {
       localStorage.setItem('auth_token', token);
     }
     this.token.set(token);
+    this.currentRole.set(this.decodeRoleFromToken() ?? this.currentRole());
   }
 
   clear() {
@@ -44,6 +46,7 @@ export class AuthService {
     }
     this.token.set(null);
     this.currentUser.set(null);
+    this.currentRole.set(null);
   }
 
   getToken(): string | null {
@@ -75,14 +78,14 @@ export class AuthService {
   hasRole(expectedRole: string): boolean {
     if (!this.isAuthenticated()) return false;
 
-    const userRole = this.currentUser()?.role;
-    if (userRole) {
-      return userRole === expectedRole;
-    }
+    const normalizedExpectedRole = this.normalizeRole(expectedRole) ?? expectedRole;
+    const roleCandidates = [this.currentUser()?.role, this.currentRole(), ...this.extractRolesFromToken()];
 
-    const payload = this.decodeJwtPayload(this.getToken() ?? '');
-    const tokenRole = payload?.['role'];
-    return typeof tokenRole === 'string' && tokenRole === expectedRole;
+    return roleCandidates.some((candidate) => {
+      if (typeof candidate !== 'string') return false;
+      const normalizedCandidate = this.normalizeRole(candidate) ?? candidate;
+      return normalizedCandidate === normalizedExpectedRole;
+    });
   }
 
   logout(): void {
@@ -90,10 +93,13 @@ export class AuthService {
   }
 
   private setUser(user: AuthUser): void {
+    const normalizedRole = this.normalizeRole(user.role) ?? user.role;
+
     if (this.isBrowser) {
-      localStorage.setItem('auth_user', JSON.stringify(user));
+      localStorage.setItem('auth_user', JSON.stringify({ ...user, role: normalizedRole }));
     }
-    this.currentUser.set(user);
+    this.currentUser.set({ ...user, role: normalizedRole });
+    this.currentRole.set(normalizedRole);
   }
 
   private readStoredUser(): AuthUser | null {
@@ -128,5 +134,49 @@ export class AuthService {
     } catch {
       return null;
     }
+  }
+
+  private decodeRoleFromToken(): string | null {
+    return this.extractRolesFromToken()[0] ?? null;
+  }
+
+  private extractRolesFromToken(): string[] {
+    const payload = this.decodeJwtPayload(this.getToken() ?? '');
+    if (!payload) return [];
+
+    const roles: string[] = [];
+    const pushRole = (value: unknown) => {
+      if (typeof value !== 'string') return;
+      const normalized = this.normalizeRole(value);
+      if (normalized) {
+        roles.push(normalized);
+      }
+    };
+
+    pushRole(payload['role']);
+
+    const rolesClaim = payload['roles'];
+    if (Array.isArray(rolesClaim)) {
+      rolesClaim.forEach(pushRole);
+    }
+
+    const authoritiesClaim = payload['authorities'];
+    if (Array.isArray(authoritiesClaim)) {
+      authoritiesClaim.forEach(pushRole);
+    }
+
+    return Array.from(new Set(roles));
+  }
+
+  private normalizeRole(role: string): string | null {
+    const trimmed = role.trim();
+    if (!trimmed) return null;
+
+    const upper = trimmed.toUpperCase();
+    if (upper === 'ROLE_ADMIN' || upper === 'ADMIN') return 'ROLE_ADMIN';
+    if (upper === 'ROLE_FUNCIONARIO' || upper === 'FUNCIONARIO') return 'ROLE_FUNCIONARIO';
+    if (upper.startsWith('ROLE_')) return upper;
+
+    return `ROLE_${upper}`;
   }
 }

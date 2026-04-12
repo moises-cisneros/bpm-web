@@ -73,7 +73,7 @@ export class LoginComponent {
         return;
       }
 
-      if (response.role !== 'ROLE_ADMIN') {
+      if (!this.auth.hasRole('ROLE_ADMIN')) {
         this.auth.clear();
         this.error.set('Tu usuario no tiene permisos para ingresar al disenador.');
         return;
@@ -83,14 +83,14 @@ export class LoginComponent {
       await this.router.navigate(['/designer', 'demo-policy']);
     } catch (error) {
       this.auth.clear();
-      if (error instanceof HttpErrorResponse) {
-        const detail = (error.error && typeof error.error === 'object' && 'detail' in error.error)
-          ? String((error.error as { detail?: unknown }).detail ?? '')
-          : '';
-        this.error.set(detail || 'No fue posible iniciar sesion.');
-      } else {
-        this.error.set('No fue posible iniciar sesion.');
-      }
+        if (error instanceof HttpErrorResponse) {
+          const detail = (error.error && typeof error.error === 'object' && 'detail' in error.error)
+            ? String((error.error as { detail?: unknown }).detail ?? '')
+            : '';
+          this.error.set(`HTTP ${error.status}: ${detail || error.message}`);
+        } else {
+          this.error.set(String(error) || 'No fue posible iniciar sesion.');
+        }
     } finally {
       this.loading.set(false);
     }
