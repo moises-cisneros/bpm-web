@@ -2,6 +2,8 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmi
 import * as go from 'gojs';
 import { initDiagram } from './gojs-config/diagram-factory';
 import type { DiagramUpdatePayload, DiagramNode, DiagramEdge } from '../../../shared/models/realtime.models';
+import { DiagramCommandService } from '../../../core/api/diagram-command.service';
+import type { DiagramCommand } from '../../../shared/models/diagram-command.models';
 
 @Component({
   standalone: true,
@@ -19,6 +21,7 @@ export class CanvasComponent implements AfterViewInit {
   @ViewChild('diagramHost', { static: true }) private readonly hostRef!: ElementRef<HTMLDivElement>;
 
   private readonly zone = inject(NgZone);
+  private readonly commandService = inject(DiagramCommandService);
   private diagram: go.Diagram | null = null;
   private isApplyingRemoteChange = false;
 
@@ -63,6 +66,14 @@ export class CanvasComponent implements AfterViewInit {
       model.commitTransaction('remote-sync');
     });
     this.isApplyingRemoteChange = false;
+  }
+
+  applyDiagramCommands(commands: DiagramCommand[]): void {
+    if (!this.diagram || commands.length === 0) {
+      return;
+    }
+
+    this.commandService.execute(this.diagram, commands);
   }
 
   private getSnapshot(): DiagramUpdatePayload | null {
