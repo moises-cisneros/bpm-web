@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, PLATFORM_ID } from '@angular/core';
+import { Inject, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { tap } from 'rxjs/operators';
 import type { Observable } from 'rxjs';
@@ -18,15 +18,18 @@ export class AuthService {
   private readonly sessionStorageKey = 'auth_session';
 
   private readonly api = inject(ApiService);
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly isBrowser: boolean;
 
   // Token persistido en localStorage y expuesto como Signal
-  readonly token = signal<string | null>(this.isBrowser ? localStorage.getItem('auth_token') : null);
-  readonly currentUser = signal<AuthUser | null>(this.readStoredUser());
-  readonly currentRole = signal<string | null>(this.currentUser()?.role ?? this.decodeRoleFromToken());
+  readonly token = signal<string | null>(null);
+  readonly currentUser = signal<AuthUser | null>(null);
+  readonly currentRole = signal<string | null>(null);
 
-  constructor() {
+  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
+    this.isBrowser = isPlatformBrowser(this.platformId);
+    this.token.set(this.isBrowser ? localStorage.getItem(this.tokenStorageKey) : null);
+    this.currentUser.set(this.readStoredUser());
+    this.currentRole.set(this.currentUser()?.role ?? this.decodeRoleFromToken());
     this.rehydrateSessionFromStorage();
   }
 

@@ -1,8 +1,10 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, NgZone, Output, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Inject, Input, NgZone, Output, PLATFORM_ID, ViewChild, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import * as go from 'gojs';
 import { initDiagram } from './gojs-config/diagram-factory';
 import type { DiagramUpdatePayload, DiagramNode, DiagramEdge } from '../../../shared/models/realtime.models';
 import { DiagramCommandService } from '../../../core/api/diagram-command.service';
+import { DiagramSyncService } from '../../../core/stomp/diagram-sync.service';
 import type { DiagramCommand } from '../../../shared/models/diagram-command.models';
 import type { NodePropertyUpdate, PaletteDragPayload, SelectedNodeInfo, UmlElementType } from '../../../shared/models/designer.models';
 
@@ -27,22 +29,57 @@ import type { NodePropertyUpdate, PaletteDragPayload, SelectedNodeInfo, UmlEleme
   ],
 })
 export class CanvasComponent implements AfterViewInit {
+  private static readonly POOL_MASTER_ID = 'PoolMaster';
+
   @ViewChild('diagramHost', { static: true }) private readonly hostRef!: ElementRef<HTMLDivElement>;
 
   private readonly zone = inject(NgZone);
+  private readonly isBrowser: boolean;
   private readonly commandService = inject(DiagramCommandService);
+  private readonly sync = inject(DiagramSyncService);
   private diagram: go.Diagram | null = null;
   private isApplyingRemoteChange = false;
+  private isReadOnly = false;
+  private viewInitialized = false;
+  private diagramInitialized = false;
+  private canBoot = false;
+
+  @Input() set readOnly(value: boolean) {
+    this.isReadOnly = value;
+    if (this.diagram) {
+      this.diagram.isReadOnly = value;
+    }
+  }
+
+  @Input() set bootReady(value: boolean) {
+    this.canBoot = value;
+    this.tryInitDiagram();
+  }
 
   @Output() readonly localChange = new EventEmitter<DiagramUpdatePayload>();
   @Output() readonly selectedNodeChange = new EventEmitter<SelectedNodeInfo | null>();
 
+  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
+    this.isBrowser = isPlatformBrowser(this.platformId);
+  }
+
   ngAfterViewInit(): void {
+    this.viewInitialized = true;
+    this.tryInitDiagram();
+  }
+
+  private tryInitDiagram(): void {
+    if (!this.isBrowser || !this.viewInitialized || !this.canBoot || this.diagramInitialized) {
+      return;
+    }
+
     this.diagram = initDiagram(this.zone, this.hostRef.nativeElement);
+    this.diagramInitialized = true;
+    this.diagram.isReadOnly = this.isReadOnly;
 
     this.zone.runOutsideAngular(() => {
       this.diagram?.addModelChangedListener((event) => {
-        if (!event.isTransactionFinished || this.isApplyingRemoteChange) {
+        if (this.sync.isInitializing || !event.isTransactionFinished || this.isApplyingRemoteChange) {
           return;
         }
 
@@ -78,11 +115,17 @@ export class CanvasComponent implements AfterViewInit {
       }
 
       model.startTransaction('remote-sync');
-      model.nodeDataArray = payload.nodes as unknown as object[];
+      model.nodeDataArray = this.ensurePoolMaster([
+        ...payload.nodes.map((node) => this.toDiagramNode(node)),
+      ]);
       model.linkDataArray = payload.edges as unknown as object[];
       model.commitTransaction('remote-sync');
     });
     this.isApplyingRemoteChange = false;
+  }
+
+  setReadOnly(value: boolean): void {
+    this.readOnly = value;
   }
 
   applyDiagramCommands(commands: DiagramCommand[]): void {
@@ -121,6 +164,10 @@ export class CanvasComponent implements AfterViewInit {
   }
 
   onDragOver(event: DragEvent): void {
+    if (this.isReadOnly) {
+      return;
+    }
+
     event.preventDefault();
     if (event.dataTransfer) {
       event.dataTransfer.dropEffect = 'copy';
@@ -128,6 +175,10 @@ export class CanvasComponent implements AfterViewInit {
   }
 
   onDrop(event: DragEvent): void {
+    if (this.isReadOnly) {
+      return;
+    }
+
     event.preventDefault();
     if (!this.diagram || !event.dataTransfer) {
       return;
@@ -186,8 +237,10 @@ export class CanvasComponent implements AfterViewInit {
         id: crypto.randomUUID(),
         key: crypto.randomUUID(),
         type: 'SWIMLANE',
-        category: 'SWIMLANE',
+        category: 'Lane',
         isGroup: true,
+        group: CanvasComponent.POOL_MASTER_ID,
+        expanded: true,
         label: departmentName,
         departmentName,
         parentId: null,
@@ -205,6 +258,10 @@ export class CanvasComponent implements AfterViewInit {
     }
 
     const lane = this.findLaneAtPoint(point);
+    if (!lane) {
+      return;
+    }
+
     const laneId = lane?.id ?? null;
     const departmentName = lane?.departmentName ?? 'General';
 
@@ -298,8 +355,55 @@ export class CanvasComponent implements AfterViewInit {
 
     const model = this.diagram.model as go.GraphLinksModel;
     return {
-      nodes: [...(model.nodeDataArray as unknown as DiagramNode[])],
+      nodes: (model.nodeDataArray as unknown as object[])
+        .filter((node) => this.getNodeId(node) !== CanvasComponent.POOL_MASTER_ID)
+        .map((node) => this.toBackendNode(node)),
       edges: [...(model.linkDataArray as unknown as DiagramEdge[])],
+    };
+  }
+
+  private toDiagramNode(node: DiagramNode): DiagramNode & { group?: string; isGroup?: boolean; expanded?: boolean; text?: string } {
+    const isSwimlane = node.category === 'SWIMLANE' || node.type === 'SWIMLANE';
+
+    const laneCategory = isSwimlane ? 'Lane' : node.category;
+    const group = isSwimlane
+      ? CanvasComponent.POOL_MASTER_ID
+      : (typeof node.parentId === 'string' && node.parentId.trim() ? node.parentId : undefined);
+
+    return {
+      ...node,
+      category: laneCategory,
+      isGroup: isSwimlane,
+      group,
+      expanded: isSwimlane,
+      text: isSwimlane ? node.departmentName ?? node.label : undefined,
+    };
+  }
+
+  private toBackendNode(node: object): DiagramNode {
+    const value = node as Record<string, unknown>;
+    const id = this.getNodeId(node) ?? crypto.randomUUID();
+    const category = typeof value['category'] === 'string' ? value['category'] : 'ACTION';
+    const isLane = category === 'Lane';
+    const parentId = isLane
+      ? null
+      : (typeof value['parentId'] === 'string'
+      ? value['parentId']
+      : (typeof value['group'] === 'string' ? value['group'] : null));
+    const type = isLane
+      ? 'SWIMLANE'
+      : (typeof value['type'] === 'string' ? value['type'] : category);
+    const normalizedCategory = isLane ? 'SWIMLANE' : category;
+
+    return {
+      id,
+      type,
+      category: normalizedCategory,
+      departmentName: typeof value['departmentName'] === 'string' ? value['departmentName'] : null,
+      parentId,
+      label: typeof value['label'] === 'string' ? value['label'] : '',
+      formSchema: Array.isArray(value['formSchema']) ? value['formSchema'] : [],
+      prerequisites: (value['prerequisites'] as DiagramNode['prerequisites']) ?? null,
     };
   }
 
@@ -307,5 +411,27 @@ export class CanvasComponent implements AfterViewInit {
     const value = node as Record<string, unknown>;
     const id = value['id'] ?? value['key'];
     return typeof id === 'string' ? id : null;
+  }
+
+  private ensurePoolMaster(nodes: Array<DiagramNode & { group?: string; isGroup?: boolean; expanded?: boolean; text?: string }>): Array<DiagramNode & { group?: string; isGroup?: boolean; expanded?: boolean; text?: string }> {
+    const exists = nodes.some((node) => node.id === CanvasComponent.POOL_MASTER_ID);
+    if (exists) {
+      return nodes;
+    }
+
+    return [
+      {
+        id: CanvasComponent.POOL_MASTER_ID,
+        type: 'POOL',
+        category: 'Pool',
+        departmentName: null,
+        parentId: null,
+        label: 'Pool Master',
+        formSchema: [],
+        prerequisites: null,
+        isGroup: true,
+      },
+      ...nodes,
+    ];
   }
 }

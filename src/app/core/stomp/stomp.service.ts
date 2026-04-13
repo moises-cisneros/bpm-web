@@ -1,17 +1,27 @@
-import { Injectable, inject } from '@angular/core';
+import { Inject, Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { RxStomp } from '@stomp/rx-stomp';
 import type { IMessage, RxStompConfig } from '@stomp/rx-stomp';
 import SockJS from 'sockjs-client';
-import type { Observable } from 'rxjs';
+import { EMPTY, type Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class StompService {
   private readonly auth = inject(AuthService);
+  private readonly isBrowser: boolean;
   private readonly rxStomp = new RxStomp();
 
+  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
+    this.isBrowser = isPlatformBrowser(this.platformId);
+  }
+
   connect(): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
     if (this.rxStomp.connected()) {
       return;
     }
@@ -38,7 +48,7 @@ export class StompService {
       ?? tokenFromSession
       ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null);
     if (!token) {
-      throw new Error('No hay JWT para inicializar STOMP.');
+      return;
     }
 
     const config: RxStompConfig = {
@@ -56,16 +66,36 @@ export class StompService {
   }
 
   watch(destination: string): Observable<IMessage> {
+    if (!this.isBrowser) {
+      return EMPTY;
+    }
+
     this.connect();
+    if (!this.rxStomp.connected()) {
+      return EMPTY;
+    }
+
     return this.rxStomp.watch(destination);
   }
 
   publish(destination: string, body: string): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
     this.connect();
+    if (!this.rxStomp.connected()) {
+      return;
+    }
+
     this.rxStomp.publish({ destination, body });
   }
 
   disconnect(): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
     this.rxStomp.deactivate();
   }
 }

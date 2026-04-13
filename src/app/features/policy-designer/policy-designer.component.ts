@@ -10,29 +10,29 @@ import { DiagramSyncService } from '../../core/stomp/diagram-sync.service';
 import type { DiagramSnapshot, DiagramUpdatePayload } from '../../shared/models/realtime.models';
 import { DiagramCommandService } from '../../core/api/diagram-command.service';
 import { DepartmentsService } from '../../core/api/departments.service';
+import { PoliciesService } from '../../core/api/policies.service';
 import { CanvasComponent } from './canvas/canvas.component';
 import type { Department } from '../../shared/models/department.models';
 import type { NodePropertyUpdate, SelectedNodeInfo } from '../../shared/models/designer.models';
 import { PaletteSidebarComponent } from './palette-sidebar.component';
 import { PropertySidebarComponent } from './property-sidebar.component';
 import { AiChatComponent } from './ai-chat/ai-chat.component';
+import { EditorToolbarComponent } from './editor-toolbar.component';
 
 @Component({
   standalone: true,
   selector: 'app-policy-designer',
-  imports: [CommonModule, CanvasComponent, PaletteSidebarComponent, PropertySidebarComponent, AiChatComponent],
+  imports: [CommonModule, CanvasComponent, PaletteSidebarComponent, PropertySidebarComponent, AiChatComponent, EditorToolbarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="designer-page">
-      <header class="toolbar">
-        <div>
-          <h1>Diseñador de Políticas</h1>
-          <p>ID: {{ policyId() }}</p>
-        </div>
-        <div class="toolbar-actions">
-          <button type="button" class="ghost" (click)="logout()">Cerrar sesion</button>
-        </div>
-      </header>
+      <app-editor-toolbar
+        [policyId]="policyId()"
+        [publishing]="publishing()"
+        [isReadOnly]="isReadOnly()"
+        (publishRequested)="publishPolicy()"
+        (logoutRequested)="logout()"
+      ></app-editor-toolbar>
 
       <section class="layout">
         <app-palette-sidebar
@@ -43,6 +43,8 @@ import { AiChatComponent } from './ai-chat/ai-chat.component';
 
         <section class="canvas-column">
           <app-canvas
+            [bootReady]="canvasBootReady()"
+            [readOnly]="isReadOnly()"
             (localChange)="onLocalCanvasChange($event)"
             (selectedNodeChange)="onSelectedNodeChange($event)"
           ></app-canvas>
@@ -72,20 +74,37 @@ import { AiChatComponent } from './ai-chat/ai-chat.component';
           (promptRequested)="onAiPrompt($event)"
         ></app-ai-chat>
       </section>
+
+      <section class="toast" *ngIf="successToast()">{{ successToast() }}</section>
+
+      <div class="errors-backdrop" *ngIf="publishErrors().length > 0" (click)="closePublishErrors()"></div>
+      <section class="publish-errors" *ngIf="publishErrors().length > 0" role="dialog" aria-modal="true">
+        <h2>Errores de validación del grafo</h2>
+        <p>Corrige estos problemas antes de publicar la política.</p>
+
+        <ul>
+          <li *ngFor="let error of publishErrors()">{{ error }}</li>
+        </ul>
+
+        <button type="button" class="ghost" (click)="closePublishErrors()">Cerrar</button>
+      </section>
     </main>
   `,
   styles: [
     `
       .designer-page { min-height: 100vh; padding: 18px; background: var(--surface); font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 12px; }
-      .toolbar { display:flex; justify-content:space-between; align-items:center; padding:16px; background:var(--surface-container-low); border-radius:12px; }
-      .toolbar h1 { margin:0; font-size: 24px; font-family: Manrope, sans-serif; letter-spacing: -0.02em; color: var(--on-surface); }
-      .toolbar p { margin:6px 0 0; color: var(--on-surface-variant); }
-      .toolbar-actions { display:flex; gap:12px; align-items:center; }
-      .ghost { color: var(--primary); text-decoration: none; padding: 8px 12px; border-radius: 8px; background: var(--surface-container-high); }
       .layout { min-height: calc(100vh - 118px); display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 0; background: var(--surface); }
       .canvas-column { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
       .chat-strip { display: none; }
       .mobile-chat { display: none; }
+      .ghost { color: var(--primary); text-decoration: none; padding: 8px 12px; border-radius: 8px; border: none; background: var(--surface-container-high); }
+
+      .toast { position: fixed; right: 20px; bottom: 20px; background: #0c8f5b; color: #ffffff; padding: 10px 14px; border-radius: 10px; box-shadow: 0 8px 20px rgba(12, 143, 91, 0.28); z-index: 8; }
+      .errors-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--on-surface) 32%, transparent); z-index: 8; }
+      .publish-errors { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(94vw, 760px); max-height: min(70vh, 560px); background: var(--surface-container-lowest); border-radius: 16px 16px 0 0; padding: 18px; overflow: auto; z-index: 9; display: flex; flex-direction: column; gap: 12px; }
+      .publish-errors h2 { margin: 0; font-family: Manrope, sans-serif; color: var(--on-surface); }
+      .publish-errors p { margin: 0; color: var(--on-surface-variant); }
+      .publish-errors ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--on-surface); }
 
       @media (max-width: 1200px) {
         .layout { grid-template-columns: 250px minmax(0, 1fr); }
@@ -110,6 +129,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly sync = inject(DiagramSyncService);
   private readonly commandService = inject(DiagramCommandService);
   private readonly departmentsService = inject(DepartmentsService);
+  private readonly policiesService = inject(PoliciesService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly policyId = signal(this.route.snapshot.params['id'] ?? '');
@@ -120,9 +140,15 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   readonly aiLoading = signal(false);
   readonly aiError = signal<string | null>(null);
   readonly aiExplanation = signal<string | null>(null);
+  readonly publishing = signal(false);
+  readonly publishErrors = signal<string[]>([]);
+  readonly successToast = signal<string | null>(null);
+  readonly isReadOnly = signal(false);
+  readonly canvasBootReady = signal(false);
 
   ngOnInit(): void {
-    this.loadDepartments();
+    // La carga inicial se orquesta en ngAfterViewInit para arrancar GoJS solo cuando
+    // departamentos y diagrama esten listos.
   }
 
   ngAfterViewInit(): void {
@@ -131,13 +157,11 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
       return;
     }
 
-    this.sync.remoteChanges$(policyId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((payload: DiagramSnapshot) => {
-        this.sync.applyRemoteChange(policyId, payload, (remotePayload) => {
-          this.canvas?.applyExternalChanges(remotePayload);
-        });
-      });
+    this.sync.beginInitialization();
+    this.departmentsLoading.set(true);
+    this.departmentsError.set(null);
+
+    void this.bootstrapDesignerData(policyId);
   }
 
   ngOnDestroy(): void {
@@ -145,6 +169,10 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   onLocalCanvasChange(payload: DiagramUpdatePayload): void {
+    if (this.isReadOnly()) {
+      return;
+    }
+
     this.sync.publishLocalChange(this.policyId(), payload);
   }
 
@@ -200,23 +228,113 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     this.auth.logout();
   }
 
-  private async loadDepartments(): Promise<void> {
-    this.departmentsLoading.set(true);
-    this.departmentsError.set(null);
+  closePublishErrors(): void {
+    this.publishErrors.set([]);
+  }
+
+  async publishPolicy(): Promise<void> {
+    if (this.publishing() || this.isReadOnly()) {
+      return;
+    }
+
+    this.publishing.set(true);
+    this.publishErrors.set([]);
+
     try {
-      const departments = await firstValueFrom(this.departmentsService.getDepartments());
-      this.departments.set(departments);
+      await firstValueFrom(this.policiesService.publishPolicy(this.policyId()));
+      this.isReadOnly.set(true);
+      this.canvas?.setReadOnly(true);
+      this.successToast.set('Política publicada correctamente. El editor quedó en modo solo lectura.');
+      setTimeout(() => this.successToast.set(null), 3500);
     } catch (error) {
-      if (error instanceof HttpErrorResponse) {
-        const detail = (error.error && typeof error.error === 'object' && 'detail' in error.error)
-          ? String((error.error as { detail?: unknown }).detail ?? '')
-          : '';
-        this.departmentsError.set(detail || `HTTP ${error.status}: no se pudieron cargar departamentos.`);
+      if (error instanceof HttpErrorResponse && error.status === 400) {
+        this.publishErrors.set(this.extractPublishErrors(error.error));
       } else {
-        this.departmentsError.set('No se pudieron cargar departamentos.');
+        this.publishErrors.set([this.extractGenericError(error)]);
       }
     } finally {
-      this.departmentsLoading.set(false);
+      this.publishing.set(false);
     }
+  }
+
+  private async bootstrapDesignerData(policyId: string): Promise<void> {
+    const [departmentsResult, diagramResult] = await Promise.allSettled([
+      firstValueFrom(this.departmentsService.getDepartments()),
+      firstValueFrom(this.policiesService.getPolicyDiagram(policyId)),
+    ]);
+
+    if (departmentsResult.status === 'fulfilled') {
+      this.departments.set(departmentsResult.value);
+      this.departmentsError.set(null);
+    } else {
+      this.departmentsError.set(this.describeError(departmentsResult.reason, 'No se pudieron cargar departamentos.'));
+    }
+
+    this.canvasBootReady.set(true);
+
+    if (diagramResult.status === 'fulfilled') {
+      this.sync.applyRemoteChange(policyId, diagramResult.value, (remotePayload) => {
+        this.canvas?.applyExternalChanges(remotePayload);
+      });
+    } else {
+      // Un error en GET /policies/{id} no debe bloquear la paleta de departamentos.
+      this.aiError.set(this.describeError(diagramResult.reason, 'No se pudo cargar el diagrama inicial; se usara un lienzo vacio.'));
+    }
+
+    this.departmentsLoading.set(false);
+
+    this.sync.remoteChanges$(policyId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((payload: DiagramSnapshot) => {
+        this.sync.applyRemoteChange(policyId, payload, (remotePayload) => {
+          this.canvas?.applyExternalChanges(remotePayload);
+        });
+      });
+    this.sync.endInitialization();
+  }
+
+  private describeError(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      const detail = (error.error && typeof error.error === 'object' && 'detail' in error.error)
+        ? String((error.error as { detail?: unknown }).detail ?? '')
+        : '';
+
+      return detail || `HTTP ${error.status}: ${fallback}`;
+    }
+
+    return fallback;
+  }
+
+  private extractPublishErrors(payload: unknown): string[] {
+    if (!payload || typeof payload !== 'object') {
+      return ['La política no pudo publicarse por errores de validación.'];
+    }
+
+    const candidate = payload as { detail?: unknown; errors?: unknown; fields?: unknown };
+    if (Array.isArray(candidate.errors)) {
+      return candidate.errors.map((entry) => String(entry));
+    }
+
+    if (candidate.fields && typeof candidate.fields === 'object') {
+      return Object.entries(candidate.fields as Record<string, unknown>).map(([field, message]) => `${field}: ${String(message)}`);
+    }
+
+    if (typeof candidate.detail === 'string' && candidate.detail.trim()) {
+      return [candidate.detail];
+    }
+
+    return ['La política no pudo publicarse por errores de validación.'];
+  }
+
+  private extractGenericError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const detail = (error.error && typeof error.error === 'object' && 'detail' in error.error)
+        ? String((error.error as { detail?: unknown }).detail ?? '')
+        : '';
+
+      return detail || `HTTP ${error.status}: ${error.message}`;
+    }
+
+    return 'No fue posible publicar la política en este momento.';
   }
 }

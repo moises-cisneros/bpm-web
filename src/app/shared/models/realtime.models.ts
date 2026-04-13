@@ -6,7 +6,7 @@ export interface TicketNotification {
 }
 
 export type DiagramNodeType = 'SWIMLANE' | 'START' | 'ACTION' | 'DECISION' | 'END' | string;
-export type DiagramNodeCategory = 'SWIMLANE' | 'START' | 'END' | 'ACTION' | 'DECISION';
+export type DiagramNodeCategory = 'SWIMLANE' | 'START' | 'END' | 'ACTION' | 'DECISION' | 'PARALLEL' | string;
 
 export interface DiagramPrerequisites {
   mode: 'ALL' | 'ANY' | string;

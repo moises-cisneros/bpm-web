@@ -7,6 +7,7 @@ import type { DiagramSnapshot, DiagramUpdatePayload } from '../../shared/models/
 @Injectable({ providedIn: 'root' })
 export class DiagramSyncService {
   private readonly stomp = inject(StompService);
+  isInitializing = true;
   private isApplyingRemoteChange = false;
 
   remoteChanges$(policyId: string): Observable<DiagramSnapshot> {
@@ -24,8 +25,16 @@ export class DiagramSyncService {
     }
   }
 
+  beginInitialization(): void {
+    this.isInitializing = true;
+  }
+
+  endInitialization(): void {
+    this.isInitializing = false;
+  }
+
   publishLocalChange(policyId: string, payload: DiagramUpdatePayload): void {
-    if (this.isApplyingRemoteChange) {
+    if (this.isInitializing || this.isApplyingRemoteChange) {
       return;
     }
 
