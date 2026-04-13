@@ -13,6 +13,10 @@ export interface AuthUser {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly tokenStorageKey = 'auth_token';
+  private readonly userStorageKey = 'auth_user';
+  private readonly sessionStorageKey = 'auth_session';
+
   private readonly api = inject(ApiService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
@@ -22,9 +26,14 @@ export class AuthService {
   readonly currentUser = signal<AuthUser | null>(this.readStoredUser());
   readonly currentRole = signal<string | null>(this.currentUser()?.role ?? this.decodeRoleFromToken());
 
+  constructor() {
+    this.rehydrateSessionFromStorage();
+  }
+
   login(credentials: LoginRequest): Observable<LoginResponse> {
     return this.api.post<LoginResponse>('/api/v1/auth/login', credentials).pipe(
       tap((res) => {
+        this.setSession(res);
         this.setToken(res.token);
         this.setUser({ email: res.email, role: res.role, fullName: res.fullName });
       }),
@@ -33,7 +42,7 @@ export class AuthService {
 
   setToken(token: string) {
     if (this.isBrowser) {
-      localStorage.setItem('auth_token', token);
+      localStorage.setItem(this.tokenStorageKey, token);
     }
     this.token.set(token);
     this.currentRole.set(this.decodeRoleFromToken() ?? this.currentRole());
@@ -41,8 +50,9 @@ export class AuthService {
 
   clear() {
     if (this.isBrowser) {
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('auth_user');
+      localStorage.removeItem(this.tokenStorageKey);
+      localStorage.removeItem(this.userStorageKey);
+      localStorage.removeItem(this.sessionStorageKey);
     }
     this.token.set(null);
     this.currentUser.set(null);
@@ -50,7 +60,21 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return this.token();
+    if (this.token()) {
+      return this.token();
+    }
+
+    if (!this.isBrowser) {
+      return null;
+    }
+
+    const tokenFromStorage = localStorage.getItem(this.tokenStorageKey) ?? this.readStoredSession()?.token ?? null;
+    if (!tokenFromStorage) {
+      return null;
+    }
+
+    this.token.set(tokenFromStorage);
+    return tokenFromStorage;
   }
 
   isAuthenticated(): boolean {
@@ -96,7 +120,7 @@ export class AuthService {
     const normalizedRole = this.normalizeRole(user.role) ?? user.role;
 
     if (this.isBrowser) {
-      localStorage.setItem('auth_user', JSON.stringify({ ...user, role: normalizedRole }));
+      localStorage.setItem(this.userStorageKey, JSON.stringify({ ...user, role: normalizedRole }));
     }
     this.currentUser.set({ ...user, role: normalizedRole });
     this.currentRole.set(normalizedRole);
@@ -105,7 +129,7 @@ export class AuthService {
   private readStoredUser(): AuthUser | null {
     if (!this.isBrowser) return null;
 
-    const raw = localStorage.getItem('auth_user');
+    const raw = localStorage.getItem(this.userStorageKey);
     if (!raw) return null;
 
     try {
@@ -178,5 +202,90 @@ export class AuthService {
     if (upper.startsWith('ROLE_')) return upper;
 
     return `ROLE_${upper}`;
+  }
+
+  private rehydrateSessionFromStorage(): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    const storedSession = this.readStoredSession();
+    const tokenFromStorage = storedSession?.token ?? localStorage.getItem(this.tokenStorageKey);
+    if (!tokenFromStorage) {
+      this.clear();
+      return;
+    }
+
+    const payload = this.decodeJwtPayload(tokenFromStorage);
+    if (!payload) {
+      this.clear();
+      return;
+    }
+
+    const exp = payload['exp'];
+    if (typeof exp === 'number') {
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      if (exp <= nowSeconds) {
+        this.clear();
+        return;
+      }
+    }
+
+    this.token.set(tokenFromStorage);
+
+    if (storedSession) {
+      this.currentUser.set({
+        email: storedSession.email,
+        role: this.normalizeRole(storedSession.role) ?? storedSession.role,
+        fullName: storedSession.fullName,
+      });
+    }
+
+    const currentUser = this.currentUser();
+    if (!currentUser) {
+      const email = typeof payload['sub'] === 'string' ? payload['sub'] : '';
+      const role = this.decodeRoleFromToken();
+      const fullName = typeof payload['fullName'] === 'string' ? payload['fullName'] : '';
+
+      if (email && role) {
+        this.setUser({ email, role, fullName: fullName || email });
+      }
+    }
+
+    this.currentRole.set(this.decodeRoleFromToken() ?? this.currentUser()?.role ?? null);
+  }
+
+  private setSession(session: LoginResponse): void {
+    if (!this.isBrowser) {
+      return;
+    }
+
+    localStorage.setItem(this.sessionStorageKey, JSON.stringify(session));
+  }
+
+  private readStoredSession(): LoginResponse | null {
+    if (!this.isBrowser) {
+      return null;
+    }
+
+    const raw = localStorage.getItem(this.sessionStorageKey);
+    if (!raw) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as Partial<LoginResponse>;
+      if (!parsed.token || !parsed.email || !parsed.role || !parsed.fullName) {
+        return null;
+      }
+      return {
+        token: parsed.token,
+        email: parsed.email,
+        role: parsed.role,
+        fullName: parsed.fullName,
+      };
+    } catch {
+      return null;
+    }
   }
 }

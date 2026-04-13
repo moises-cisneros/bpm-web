@@ -16,7 +16,27 @@ export class StompService {
       return;
     }
 
-    const token = this.auth.getToken();
+    const tokenFromSession = (() => {
+      if (typeof localStorage === 'undefined') {
+        return null;
+      }
+
+      const raw = localStorage.getItem('auth_session');
+      if (!raw) {
+        return null;
+      }
+
+      try {
+        const parsed = JSON.parse(raw) as { token?: unknown };
+        return typeof parsed.token === 'string' ? parsed.token : null;
+      } catch {
+        return null;
+      }
+    })();
+
+    const token = this.auth.getToken()
+      ?? tokenFromSession
+      ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null);
     if (!token) {
       throw new Error('No hay JWT para inicializar STOMP.');
     }

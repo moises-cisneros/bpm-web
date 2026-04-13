@@ -3,9 +3,12 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponse {
-  token: string;
+export interface User {
   email: string;
   role: 'ROLE_ADMIN' | 'ROLE_FUNCIONARIO' | string;
   fullName: string;
+}
+
+export interface LoginResponse extends User {
+  token: string;
 }

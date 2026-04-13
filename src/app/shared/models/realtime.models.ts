@@ -5,7 +5,8 @@ export interface TicketNotification {
   availableAt: string;
 }
 
-export type DiagramNodeType = 'START' | 'ACTION' | 'DECISION' | 'END' | string;
+export type DiagramNodeType = 'SWIMLANE' | 'START' | 'ACTION' | 'DECISION' | 'END' | string;
+export type DiagramNodeCategory = 'SWIMLANE' | 'START' | 'END' | 'ACTION' | 'DECISION';
 
 export interface DiagramPrerequisites {
   mode: 'ALL' | 'ANY' | string;
@@ -15,11 +16,12 @@ export interface DiagramPrerequisites {
 export interface DiagramNode {
   id: string;
   type: DiagramNodeType;
-  departmentName: string;
+  category: DiagramNodeCategory;
+  departmentName: string | null;
   parentId: string | null;
   label: string;
   formSchema: unknown[];
-  prerequisites: DiagramPrerequisites;
+  prerequisites: DiagramPrerequisites | null;
 }
 
 export interface DiagramEdge {
@@ -36,4 +38,16 @@ export interface DiagramUpdatePayload {
 
 export interface DiagramSnapshot extends DiagramUpdatePayload {
   policyId: string;
+}
+
+export interface User {
+  email: string;
+  role: 'ROLE_ADMIN' | 'ROLE_FUNCIONARIO' | string;
+  fullName: string;
+}
+
+export interface Policy {
+  id: string;
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
 }

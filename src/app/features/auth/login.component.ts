@@ -80,7 +80,7 @@ export class LoginComponent {
       }
 
       // token ya guardado por AuthService
-      await this.router.navigate(['/designer', 'demo-policy']);
+      await this.router.navigate(['/dashboard']);
     } catch (error) {
       this.auth.clear();
         if (error instanceof HttpErrorResponse) {

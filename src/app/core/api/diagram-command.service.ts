@@ -64,11 +64,12 @@ export class DiagramCommandService {
       key: nodeId,
       id: nodeId,
       type: command.nodeType,
+      category: command.nodeType,
       departmentName: command.departmentName,
       parentId: command.parentId ?? null,
       label: command.label,
       formSchema: [],
-      prerequisites: { mode: 'ALL', nodeIds: [] },
+      prerequisites: null,
       loc: command.position ?? '0 0',
     });
 
