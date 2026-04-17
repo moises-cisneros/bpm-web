@@ -11,11 +11,19 @@ export interface SelectedNodeInfo {
   type: string;
   label: string;
   departmentName: string;
+  departmentId: string | null;
   parentId: string | null;
+  actionType: string | null;
+  actionName: string;
+  conditions: string[];
 }
 
 export interface NodePropertyUpdate {
   id: string;
   label?: string;
-  departmentName?: string;
+  departmentName?: string | null;
+  departmentId?: string | null;
+  actionType?: string | null;
+  actionName?: string | null;
+  conditions?: string[] | null;
 }

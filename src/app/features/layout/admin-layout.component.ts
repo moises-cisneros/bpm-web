@@ -1,26 +1,73 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   standalone: true,
   selector: 'app-admin-layout',
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LucideHouse,
+    LucideFileText,
+    LucideChartColumnBig,
+    LucideLogOut,
+    LucidePanelLeftClose,
+    LucidePanelLeftOpen,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="layout-root">
+    <main class="layout-root" [class.sidebar-collapsed]="isSidebarCollapsed()">
       <aside class="sidebar glass-panel">
         <div class="brand">
+          <button
+            type="button"
+            class="collapse-btn"
+            (click)="toggleSidebar()"
+            [attr.title]="isSidebarCollapsed() ? 'Expandir menú principal' : 'Contraer menú principal'"
+            [attr.aria-label]="isSidebarCollapsed() ? 'Expandir menú principal' : 'Contraer menú principal'"
+          >
+            <svg *ngIf="!isSidebarCollapsed()" lucidePanelLeftClose aria-hidden="true"></svg>
+            <svg *ngIf="isSidebarCollapsed()" lucidePanelLeftOpen aria-hidden="true"></svg>
+          </button>
           <h1>BPM Architect</h1>
-          <p>Panel Administrativo</p>
+          <p *ngIf="!isSidebarCollapsed()">Panel Administrativo</p>
         </div>
 
         <nav class="menu" aria-label="Navegación principal">
-          <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
-          <a routerLink="/policies" routerLinkActive="active">Políticas</a>
-          <a routerLink="/kpi" routerLinkActive="active">KPI</a>
-          <button type="button" (click)="logout()">Cerrar Sesión</button>
+          <a
+            routerLink="/dashboard"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            [attr.title]="isSidebarCollapsed() ? 'Inicio' : null"
+          >
+            <svg lucideHouse aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Inicio</span>
+          </a>
+          <a
+            routerLink="/policies"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'Políticas' : null"
+          >
+            <svg lucideFileText aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Políticas</span>
+          </a>
+          <a
+            routerLink="/kpi"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'KPI' : null"
+          >
+            <svg lucideChartColumnBig aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">KPI</span>
+          </a>
+          <button type="button" (click)="logout()" [attr.title]="isSidebarCollapsed() ? 'Cerrar Sesión' : null">
+            <svg lucideLogOut aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Cerrar Sesión</span>
+          </button>
         </nav>
       </aside>
 
@@ -31,13 +78,22 @@ import { AuthService } from '../../core/auth/auth.service';
   `,
   styles: [
     `
-      .layout-root { min-height: 100vh; display: grid; grid-template-columns: 260px minmax(0, 1fr); background: var(--surface); }
+      .layout-root { min-height: 100vh; display: grid; grid-template-columns: 260px minmax(0, 1fr); background: var(--surface); transition: grid-template-columns 180ms ease; }
+      .layout-root.sidebar-collapsed { grid-template-columns: 84px minmax(0, 1fr); }
       .sidebar { padding: 18px; background: color-mix(in srgb, var(--surface-variant) 80%, transparent); backdrop-filter: blur(24px); box-shadow: 0 8px 32px color-mix(in srgb, var(--on-surface) 12%, transparent); display: flex; flex-direction: column; gap: 18px; }
-      .brand h1 { margin: 0; font-family: Manrope, sans-serif; letter-spacing: -0.02em; font-size: 1.15rem; color: var(--on-surface); }
+      .brand { display: flex; flex-direction: column; gap: 6px; }
+      .collapse-btn { width: 36px; height: 36px; border: none; border-radius: 10px; background: var(--surface-container-lowest); color: var(--on-surface); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .collapse-btn svg { width: 18px; height: 18px; }
+      .brand h1 { margin: 0; font-family: Manrope, sans-serif; letter-spacing: -0.02em; font-size: 1.15rem; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .brand p { margin: 6px 0 0; color: var(--on-surface-variant); font-family: Inter, sans-serif; font-size: 0.82rem; }
       .menu { display: flex; flex-direction: column; gap: 8px; }
-      .menu a, .menu button { text-align: left; padding: 10px 12px; border-radius: 10px; border: none; background: var(--surface-container-lowest); color: var(--on-surface); text-decoration: none; font-family: Inter, sans-serif; cursor: pointer; }
+      .menu a, .menu button { text-align: left; padding: 10px 12px; border-radius: 10px; border: none; background: var(--surface-container-lowest); color: var(--on-surface); text-decoration: none; font-family: Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+      .menu a svg, .menu button svg { width: 18px; height: 18px; flex: 0 0 auto; }
       .menu a.active { background: var(--surface-container-high); color: var(--primary); font-weight: 600; }
+      .layout-root.sidebar-collapsed .sidebar { padding: 18px 10px; }
+      .layout-root.sidebar-collapsed .brand h1 { display: none; }
+      .layout-root.sidebar-collapsed .menu a,
+      .layout-root.sidebar-collapsed .menu button { justify-content: center; padding: 10px; }
       .content { background: var(--surface); padding: 12px; }
 
       @media (max-width: 900px) {
@@ -48,11 +104,36 @@ import { AuthService } from '../../core/auth/auth.service';
   ],
 })
 export class AdminLayoutComponent {
+  private static readonly SIDEBAR_STATE_KEY = 'main_sidebar_collapsed';
+
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  readonly isSidebarCollapsed = signal(this.readSidebarState());
 
   async logout(): Promise<void> {
     this.auth.logout();
     await this.router.navigate(['/login']);
+  }
+
+  toggleSidebar(): void {
+    const next = !this.isSidebarCollapsed();
+    this.isSidebarCollapsed.set(next);
+    this.persistSidebarState(next);
+  }
+
+  private readSidebarState(): boolean {
+    if (typeof localStorage === 'undefined') {
+      return false;
+    }
+
+    return localStorage.getItem(AdminLayoutComponent.SIDEBAR_STATE_KEY) === 'true';
+  }
+
+  private persistSidebarState(value: boolean): void {
+    if (typeof localStorage === 'undefined') {
+      return;
+    }
+
+    localStorage.setItem(AdminLayoutComponent.SIDEBAR_STATE_KEY, value ? 'true' : 'false');
   }
 }

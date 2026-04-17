@@ -27,8 +27,10 @@ import { EditorToolbarComponent } from './editor-toolbar.component';
     <main class="designer-page">
       <app-editor-toolbar
         [policyId]="policyId()"
+        [saving]="savingDraft()"
         [publishing]="publishing()"
         [isReadOnly]="isReadOnly()"
+        (saveRequested)="saveDraft()"
         (publishRequested)="publishPolicy()"
         (logoutRequested)="logout()"
       ></app-editor-toolbar>
@@ -140,6 +142,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   readonly aiLoading = signal(false);
   readonly aiError = signal<string | null>(null);
   readonly aiExplanation = signal<string | null>(null);
+  readonly savingDraft = signal(false);
   readonly publishing = signal(false);
   readonly publishErrors = signal<string[]>([]);
   readonly successToast = signal<string | null>(null);
@@ -223,7 +226,41 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
         ...current,
         label: update.label ?? current.label,
         departmentName: update.departmentName ?? current.departmentName,
+        departmentId: update.departmentId ?? current.departmentId,
+        actionType: update.actionType ?? current.actionType,
+        actionName: update.actionName ?? current.actionName,
+        conditions: Array.isArray(update.conditions) ? update.conditions : current.conditions,
       });
+    }
+  }
+
+  async saveDraft(): Promise<void> {
+    if (this.savingDraft() || this.publishing() || this.isReadOnly()) {
+      return;
+    }
+
+    this.savingDraft.set(true);
+
+    try {
+      this.sync.flushPendingChanges(this.policyId());
+      const refreshedDraft = await firstValueFrom(this.policiesService.getDraftPolicyDiagram(this.policyId()));
+
+      this.sync.applyRemoteChange(this.policyId(), refreshedDraft, (remotePayload) => {
+        this.canvas?.applyExternalChanges(remotePayload);
+      });
+
+      this.successToast.set('Borrador guardado correctamente.');
+      setTimeout(() => this.successToast.set(null), 2500);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        this.isReadOnly.set(true);
+        this.canvas?.setReadOnly(true);
+        this.publishErrors.set(['La política ya no está en estado DRAFT. El editor pasó a solo lectura.']);
+      } else {
+        this.publishErrors.set([this.extractGenericError(error)]);
+      }
+    } finally {
+      this.savingDraft.set(false);
     }
   }
 
@@ -294,7 +331,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   private async bootstrapDesignerData(policyId: string, bootstrapToken: number): Promise<void> {
     const [departmentsResult, diagramResult] = await Promise.allSettled([
       firstValueFrom(this.departmentsService.getDepartments()),
-      firstValueFrom(this.policiesService.getPolicyDiagram(policyId)),
+      firstValueFrom(this.policiesService.getDraftPolicyDiagram(policyId)),
     ]);
 
     if (bootstrapToken !== this.bootstrapVersion || policyId !== this.policyId()) {
@@ -309,17 +346,40 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     }
 
     if (diagramResult.status !== 'fulfilled') {
+      const reason = diagramResult.reason;
+      if (reason instanceof HttpErrorResponse && reason.status === 409) {
+        try {
+          const readOnlyPayload = await firstValueFrom(this.policiesService.getPolicyDiagram(policyId));
+
+          if (bootstrapToken !== this.bootstrapVersion || policyId !== this.policyId()) {
+            return;
+          }
+
+          this.isReadOnly.set(true);
+          this.canvasBootReady.set(true);
+          this.sync.applyRemoteChange(policyId, readOnlyPayload, (remotePayload) => {
+            this.canvas?.applyExternalChanges(remotePayload);
+          });
+          this.canvas?.setReadOnly(true);
+          this.departmentsLoading.set(false);
+          this.sync.endInitialization();
+          return;
+        } catch {
+          // Continua con flujo de error general si falla el fallback.
+        }
+      }
+
       this.canvasBootReady.set(false);
       this.departmentsLoading.set(false);
       this.sync.endInitialization();
       this.sync.disconnect();
 
       const baseError = this.describeError(
-        diagramResult.reason,
+        reason,
         'No se pudo cargar el diagrama inicial; se aborta la sincronizacion en tiempo real para evitar estado inconsistente.',
       );
 
-      if (diagramResult.reason instanceof HttpErrorResponse && diagramResult.reason.status === 404) {
+      if (reason instanceof HttpErrorResponse && reason.status === 404) {
         this.aiError.set('La politica solicitada no existe (404). Debes crear una nueva politica o usar un ID valido antes de iniciar colaboracion.');
       } else {
         this.aiError.set(baseError);
@@ -389,4 +449,5 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
 
     return 'No fue posible publicar la política en este momento.';
   }
+
 }

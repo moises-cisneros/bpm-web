@@ -14,6 +14,16 @@ const normalizeLaneSize = (size: go.Size): go.Size => {
   return new go.Size(width, height);
 };
 
+const persistLaneSize = (model: go.GraphLinksModel, laneData: object, width: number, height: number): void => {
+  const safeWidth = Math.max(MINLENGTH, toFinite(width, MINLENGTH));
+  const safeHeight = Math.max(MINBREADTH, toFinite(height, MINBREADTH));
+  const size = go.Size.stringify(new go.Size(safeWidth, safeHeight));
+
+  model.setDataProperty(laneData, 'size', size);
+  model.setDataProperty(laneData, 'width', safeWidth);
+  model.setDataProperty(laneData, 'height', safeHeight);
+};
+
 const computeMinLaneSize = (lane: go.Group): go.Size => {
   if (!lane.isSubGraphExpanded) {
     return new go.Size(MINLENGTH, 1);
@@ -118,12 +128,28 @@ class LaneResizingTool extends go.ResizingTool {
           const shape = memberLane.resizeObject;
           if (shape) {
             shape.width = targetWidth;
+            if (diagram?.model instanceof go.GraphLinksModel) {
+              persistLaneSize(
+                diagram.model,
+                memberLane.data,
+                targetWidth,
+                toFinite(shape.actualBounds.height, MINBREADTH),
+              );
+            }
           }
         });
       } else {
         const shape = lane.resizeObject;
         if (shape) {
           shape.width = targetWidth;
+          if (diagram?.model instanceof go.GraphLinksModel) {
+            persistLaneSize(
+              diagram.model,
+              lane.data,
+              targetWidth,
+              toFinite(shape.actualBounds.height, MINBREADTH),
+            );
+          }
         }
       }
     } else {
@@ -416,13 +442,11 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
 
       const model = diagram.model as go.GraphLinksModel;
       model.startTransaction('persist-lane-size');
-      model.setDataProperty(
-        lane.data,
-        'size',
-        go.Size.stringify(new go.Size(
-          Math.max(MINLENGTH, toFinite(shape.actualBounds.width, MINLENGTH)),
-          Math.max(MINBREADTH, toFinite(shape.actualBounds.height, MINBREADTH)),
-        )),
+      const nextWidth = Math.max(MINLENGTH, toFinite(shape.actualBounds.width, MINLENGTH));
+      const nextHeight = Math.max(MINBREADTH, toFinite(shape.actualBounds.height, MINBREADTH));
+      persistLaneSize(model, lane.data,
+        nextWidth,
+        nextHeight,
       );
       model.commitTransaction('persist-lane-size');
     });

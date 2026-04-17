@@ -16,8 +16,17 @@ import { CommonModule } from '@angular/common';
       <div class="toolbar-actions">
         <button
           type="button"
+          class="ghost"
+          [disabled]="isReadOnly || saving"
+          (click)="saveRequested.emit()"
+        >
+          {{ saving ? 'Guardando...' : 'Guardar Borrador' }}
+        </button>
+
+        <button
+          type="button"
           class="publish"
-          [disabled]="isReadOnly || publishing"
+          [disabled]="isReadOnly || publishing || saving"
           (click)="publishRequested.emit()"
         >
           {{ publishing ? 'Publicando...' : 'Publicar Política' }}
@@ -44,9 +53,11 @@ import { CommonModule } from '@angular/common';
 })
 export class EditorToolbarComponent {
   @Input({ required: true }) policyId = '';
+  @Input() saving = false;
   @Input() publishing = false;
   @Input() isReadOnly = false;
 
+  @Output() readonly saveRequested = new EventEmitter<void>();
   @Output() readonly publishRequested = new EventEmitter<void>();
   @Output() readonly logoutRequested = new EventEmitter<void>();
 }

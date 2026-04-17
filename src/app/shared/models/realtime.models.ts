@@ -18,14 +18,21 @@ export interface DiagramNode {
   type: DiagramNodeType;
   category: DiagramNodeCategory;
   departmentName: string | null;
+  departmentId?: string | null;
   parentId: string | null;
   group: string | null;
   loc?: string | null;
   size?: string | null;
+  width?: number | null;
+  height?: number | null;
   label: string | null;
   description: string | null;
   formSchema: unknown[];
   prerequisites: DiagramPrerequisites | null;
+  actionType?: string | null;
+  actionName?: string | null;
+  conditions?: string[] | null;
+  [key: string]: unknown;
 }
 
 export interface DiagramEdge {

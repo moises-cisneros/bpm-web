@@ -3,6 +3,12 @@ import { CommonModule } from '@angular/common';
 import type { Department } from '../../shared/models/department.models';
 import type { PaletteDragPayload, UmlElementType } from '../../shared/models/designer.models';
 
+interface UmlPaletteEntry {
+  type: UmlElementType;
+  label: string;
+  icon: string;
+}
+
 @Component({
   standalone: true,
   selector: 'app-palette-sidebar',
@@ -24,21 +30,30 @@ import type { PaletteDragPayload, UmlElementType } from '../../shared/models/des
             draggable="true"
             *ngFor="let department of departments(); trackBy: trackByDepartment"
             (dragstart)="onDragDepartment($event, department.name)"
+            [attr.title]="department.name"
           >
-            {{ department.name }}
+            <span class="icon" aria-hidden="true">D</span>
+            <span class="text">{{ department.name }}</span>
           </button>
         </div>
       </section>
 
       <section class="panel">
         <h2>Elementos UML</h2>
-        <p class="caption">Arrastra Inicio, Fin, Acción o Decisión al lienzo.</p>
+        <p class="caption">Arrastra Inicio, Fin, Accion o Decision al lienzo.</p>
 
         <div class="list">
-          <button type="button" class="item" draggable="true" (dragstart)="onDragUml($event, 'START')">Inicio</button>
-          <button type="button" class="item" draggable="true" (dragstart)="onDragUml($event, 'END')">Fin</button>
-          <button type="button" class="item" draggable="true" (dragstart)="onDragUml($event, 'ACTION')">Acción</button>
-          <button type="button" class="item" draggable="true" (dragstart)="onDragUml($event, 'DECISION')">Decisión</button>
+          <button
+            type="button"
+            class="item"
+            draggable="true"
+            *ngFor="let entry of umlEntries"
+            (dragstart)="onDragUml($event, entry.type)"
+            [attr.title]="entry.label"
+          >
+            <span class="icon" aria-hidden="true">{{ entry.icon }}</span>
+            <span class="text">{{ entry.label }}</span>
+          </button>
         </div>
       </section>
     </aside>
@@ -51,8 +66,10 @@ import type { PaletteDragPayload, UmlElementType } from '../../shared/models/des
       h2 { margin: 0; font-size: 1.1rem; font-family: Manrope, sans-serif; letter-spacing: -0.02em; color: var(--on-surface); }
       .caption { margin: 6px 0 10px; color: var(--on-surface-variant); font-family: Inter, sans-serif; font-size: 0.8rem; }
       .list { display: flex; flex-direction: column; gap: 8px; }
-      .item { text-align: left; background: var(--surface-container-high); color: var(--on-surface); border: none; border-radius: 10px; padding: 10px 12px; font-family: Inter, sans-serif; cursor: grab; }
+      .item { text-align: left; background: var(--surface-container-high); color: var(--on-surface); border: none; border-radius: 10px; padding: 10px 12px; font-family: Inter, sans-serif; cursor: grab; display: inline-flex; align-items: center; gap: 8px; }
       .item:active { cursor: grabbing; }
+      .icon { width: 24px; height: 24px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; background: color-mix(in srgb, var(--on-surface) 9%, transparent); }
+      .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .status { margin: 0 0 8px; color: var(--on-surface-variant); font-family: Inter, sans-serif; font-size: 0.82rem; }
       .status.error { color: var(--error); }
     `,
@@ -62,6 +79,13 @@ export class PaletteSidebarComponent {
   readonly departments = input<Department[]>([]);
   readonly loading = input(false);
   readonly error = input<string | null>(null);
+
+  readonly umlEntries: UmlPaletteEntry[] = [
+    { type: 'START', label: 'Inicio', icon: 'I' },
+    { type: 'END', label: 'Fin', icon: 'F' },
+    { type: 'ACTION', label: 'Accion', icon: 'A' },
+    { type: 'DECISION', label: 'Decision', icon: '?' },
+  ];
 
   trackByDepartment(_: number, department: Department): string {
     return department.id;

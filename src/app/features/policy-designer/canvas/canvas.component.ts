@@ -161,11 +161,23 @@ export class CanvasComponent implements AfterViewInit {
       }
 
       model.startTransaction('update-node-properties');
-      if (typeof update.label === 'string' && update.label.trim()) {
+      if ('label' in update && typeof update.label === 'string') {
         model.setDataProperty(node, 'label', update.label.trim());
       }
-      if (typeof update.departmentName === 'string' && update.departmentName.trim()) {
-        model.setDataProperty(node, 'departmentName', update.departmentName.trim());
+      if ('departmentName' in update) {
+        model.setDataProperty(node, 'departmentName', update.departmentName ?? null);
+      }
+      if ('departmentId' in update) {
+        model.setDataProperty(node, 'departmentId', update.departmentId ?? null);
+      }
+      if ('actionType' in update) {
+        model.setDataProperty(node, 'actionType', update.actionType ?? null);
+      }
+      if ('actionName' in update) {
+        model.setDataProperty(node, 'actionName', update.actionName ?? null);
+      }
+      if ('conditions' in update) {
+        model.setDataProperty(node, 'conditions', Array.isArray(update.conditions) ? update.conditions : null);
       }
       model.commitTransaction('update-node-properties');
     });
@@ -252,10 +264,16 @@ export class CanvasComponent implements AfterViewInit {
         label: departmentName,
         description: null,
         departmentName,
+        departmentId: null,
         parentId: null,
         size: '280 120',
+        width: 280,
+        height: 120,
         formSchema: [],
         prerequisites: { mode: 'ALL', nodeIds: [] },
+        actionType: null,
+        actionName: null,
+        conditions: null,
         loc: go.Point.stringify(point),
       });
       model.commitTransaction('add-swimlane');
@@ -290,11 +308,17 @@ export class CanvasComponent implements AfterViewInit {
         label: this.defaultLabel(type),
         description: null,
         departmentName,
+        departmentId: null,
         parentId: laneId,
         group: laneId,
         size: '120 52',
+        width: 120,
+        height: 52,
         formSchema: [],
         prerequisites: { mode: 'ALL', nodeIds: [] },
+        actionType: type === 'ACTION' ? 'OTHER' : null,
+        actionName: type === 'ACTION' ? 'Nueva acción' : null,
+        conditions: type === 'DECISION' ? ['Si', 'No'] : null,
         loc: go.Point.stringify(point),
       });
       model.commitTransaction('add-uml-node');
@@ -356,7 +380,13 @@ export class CanvasComponent implements AfterViewInit {
       type: typeof data['type'] === 'string' ? data['type'] : 'UNKNOWN',
       label: typeof data['label'] === 'string' ? data['label'] : '',
       departmentName: typeof data['departmentName'] === 'string' ? data['departmentName'] : '',
+      departmentId: typeof data['departmentId'] === 'string' ? data['departmentId'] : null,
       parentId: typeof data['parentId'] === 'string' ? data['parentId'] : null,
+      actionType: typeof data['actionType'] === 'string' ? data['actionType'] : null,
+      actionName: typeof data['actionName'] === 'string' ? data['actionName'] : '',
+      conditions: Array.isArray(data['conditions'])
+        ? data['conditions'].filter((entry): entry is string => typeof entry === 'string')
+        : [],
     };
   }
 
@@ -379,7 +409,35 @@ export class CanvasComponent implements AfterViewInit {
   private toDiagramNode(node: DiagramNode): any {
     const isSwimlane = node.category === 'SWIMLANE' || node.type === 'SWIMLANE';
 
-    const laneCategory = isSwimlane ? 'Lane' : node.category;
+    const normalizedCategory = (() => {
+      if (isSwimlane) {
+        return 'Lane';
+      }
+
+      if (typeof node.category === 'string' && node.category.trim()) {
+        return node.category;
+      }
+
+      if (typeof node.type === 'string' && node.type.trim()) {
+        return node.type;
+      }
+
+      return 'ACTION';
+    })();
+
+    const explicitSize = typeof node.size === 'string' && node.size.trim()
+      ? node.size
+      : null;
+    const numericWidth = typeof node.width === 'number' && Number.isFinite(node.width)
+      ? node.width
+      : null;
+    const numericHeight = typeof node.height === 'number' && Number.isFinite(node.height)
+      ? node.height
+      : null;
+    const sizeFromDimensions = numericWidth !== null && numericHeight !== null
+      ? go.Size.stringify(new go.Size(numericWidth, numericHeight))
+      : null;
+    const normalizedSize = explicitSize ?? sizeFromDimensions;
     const groupFromNode = typeof node.group === 'string' && node.group.trim() ? node.group : null;
     const groupFromParent = typeof node.parentId === 'string' && node.parentId.trim() ? node.parentId : null;
     const group: string | undefined = isSwimlane
@@ -392,11 +450,19 @@ export class CanvasComponent implements AfterViewInit {
 
     const hydratedNode = {
       ...node,
-      category: laneCategory,
+      category: normalizedCategory,
       isGroup: isSwimlane,
       group,
       expanded: isSwimlane,
       text,
+      departmentName: isSwimlane
+        ? (typeof node.departmentName === 'string' && node.departmentName.trim()
+          ? node.departmentName
+          : (typeof node.label === 'string' && node.label.trim() ? node.label : null))
+        : node.departmentName,
+      size: normalizedSize,
+      width: numericWidth,
+      height: numericHeight,
     };
 
     if (group === undefined) {
@@ -408,6 +474,7 @@ export class CanvasComponent implements AfterViewInit {
 
   private toBackendNode(node: object): DiagramNode {
     const value = node as Record<string, unknown>;
+    const preserved = this.cloneBackendSafeNode(value);
     const id = this.getNodeId(node) ?? crypto.randomUUID();
     const category = typeof value['category'] === 'string' ? value['category'] : 'ACTION';
     const isLane = category === 'Lane';
@@ -429,30 +496,82 @@ export class CanvasComponent implements AfterViewInit {
     const loc = typeof value['loc'] === 'string' && value['loc'].trim()
       ? value['loc']
       : null;
-    const size = typeof value['size'] === 'string' && value['size'].trim()
+    const explicitSize = typeof value['size'] === 'string' && value['size'].trim()
       ? value['size']
+      : null;
+    const parsedSize = (() => {
+      if (!explicitSize) {
+        return null;
+      }
+
+      try {
+        return go.Size.parse(explicitSize);
+      } catch {
+        return null;
+      }
+    })();
+    const width = typeof value['width'] === 'number' && Number.isFinite(value['width'])
+      ? value['width']
+      : (parsedSize?.width ?? null);
+    const height = typeof value['height'] === 'number' && Number.isFinite(value['height'])
+      ? value['height']
+      : (parsedSize?.height ?? null);
+    const size = explicitSize ?? (width !== null && height !== null ? go.Size.stringify(new go.Size(width, height)) : null);
+    const actionType = typeof value['actionType'] === 'string' ? value['actionType'] : null;
+    const actionName = typeof value['actionName'] === 'string' ? value['actionName'] : null;
+    const conditions = Array.isArray(value['conditions'])
+      ? value['conditions'].filter((entry): entry is string => typeof entry === 'string')
       : null;
 
     return {
+      ...preserved,
       id,
       type,
       category: normalizedCategory,
       departmentName: typeof value['departmentName'] === 'string' ? value['departmentName'] : null,
+      departmentId: typeof value['departmentId'] === 'string' ? value['departmentId'] : null,
       parentId,
       group,
       loc,
       size,
+      width,
+      height,
       label: typeof value['label'] === 'string' ? value['label'] : null,
       description: typeof value['description'] === 'string' ? value['description'] : null,
       formSchema: Array.isArray(value['formSchema']) ? value['formSchema'] : [],
       prerequisites: (value['prerequisites'] as DiagramNode['prerequisites']) ?? null,
+      actionType,
+      actionName,
+      conditions,
     };
+  }
+
+  private cloneBackendSafeNode(value: Record<string, unknown>): Record<string, unknown> {
+    const copy: Record<string, unknown> = { ...value };
+    delete copy['key'];
+    delete copy['isGroup'];
+    delete copy['expanded'];
+    delete copy['text'];
+    delete copy['__gohashid'];
+    return copy;
   }
 
   private getNodeId(node: object): string | null {
     const value = node as Record<string, unknown>;
-    const id = value['id'] ?? value['key'];
-    return typeof id === 'string' ? id : null;
+    const id = value['id'] ?? value['_id'] ?? value['key'];
+
+    if (typeof id === 'string' && id.trim()) {
+      return id;
+    }
+
+    if (id && typeof id === 'object') {
+      const oid = (id as Record<string, unknown>)['$oid'];
+      if (typeof oid === 'string' && oid.trim()) {
+        return oid;
+      }
+    }
+
+    return null;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
