@@ -45,8 +45,8 @@ import type { PaletteDragPayload, UmlElementType } from '../../shared/models/des
   `,
   styles: [
     `
-      :host { display: block; height: 100%; }
-      .sidebar { height: 100%; width: 250px; background: var(--surface-container-low); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+      :host { display: block; height: 100%; min-height: 0; min-width: 0; }
+      .sidebar { height: 100%; width: 100%; background: var(--surface-container-low); padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
       .panel { background: var(--surface-container-lowest); border-radius: 14px; padding: 14px; box-shadow: 0 4px 20px color-mix(in srgb, var(--on-surface) 8%, transparent); }
       h2 { margin: 0; font-size: 1.1rem; font-family: Manrope, sans-serif; letter-spacing: -0.02em; color: var(--on-surface); }
       .caption { margin: 6px 0 10px; color: var(--on-surface-variant); font-family: Inter, sans-serif; font-size: 0.8rem; }

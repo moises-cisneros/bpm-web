@@ -45,9 +45,9 @@ import type { NodePropertyUpdate, SelectedNodeInfo } from '../../shared/models/d
   `,
   styles: [
     `
-      :host { display: block; height: 100%; }
-      .sidebar { width: 300px; height: 100%; background: var(--surface-container-low); padding: 14px; }
-      .panel { height: 100%; background: var(--surface-container-lowest); border-radius: 14px; padding: 16px; box-shadow: 0 4px 20px color-mix(in srgb, var(--on-surface) 8%, transparent); }
+      :host { display: block; height: 100%; min-height: 0; min-width: 0; }
+      .sidebar { width: 100%; height: 100%; background: var(--surface-container-low); padding: 14px; overflow: auto; }
+      .panel { min-height: 100%; background: var(--surface-container-lowest); border-radius: 14px; padding: 16px; box-shadow: 0 4px 20px color-mix(in srgb, var(--on-surface) 8%, transparent); }
       h2 { margin: 0; font-size: 1.1rem; font-family: Manrope, sans-serif; letter-spacing: -0.02em; color: var(--on-surface); }
       .caption { margin: 6px 0 12px; color: var(--on-surface-variant); font-size: 0.8rem; font-family: Inter, sans-serif; }
       .form { display: flex; flex-direction: column; gap: 10px; }

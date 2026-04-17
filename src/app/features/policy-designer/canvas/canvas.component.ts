@@ -23,8 +23,8 @@ import type { NodePropertyUpdate, PaletteDragPayload, SelectedNodeInfo, UmlEleme
   `,
   styles: [
     `
-      :host { display:block; min-height: 420px; background: var(--surface); }
-      .diagram-host { width: 100%; height: 100%; min-height: 420px; }
+      :host { display:block; height: 100%; min-height: 0; min-width: 0; background: var(--surface); }
+      .diagram-host { width: 100%; height: 100%; min-height: 0; }
     `,
   ],
 })
@@ -43,6 +43,7 @@ export class CanvasComponent implements AfterViewInit {
   private viewInitialized = false;
   private diagramInitialized = false;
   private canBoot = false;
+  private pendingExternalPayload: DiagramUpdatePayload | null = null;
 
   @Input() set readOnly(value: boolean) {
     this.isReadOnly = value;
@@ -100,10 +101,17 @@ export class CanvasComponent implements AfterViewInit {
         });
       });
     });
+
+    if (this.pendingExternalPayload) {
+      const pending = this.pendingExternalPayload;
+      this.pendingExternalPayload = null;
+      this.applyExternalChanges(pending);
+    }
   }
 
   applyExternalChanges(payload: DiagramUpdatePayload): void {
     if (!this.diagram) {
+      this.pendingExternalPayload = payload;
       return;
     }
 
@@ -242,8 +250,10 @@ export class CanvasComponent implements AfterViewInit {
         group: CanvasComponent.POOL_MASTER_ID,
         expanded: true,
         label: departmentName,
+        description: null,
         departmentName,
         parentId: null,
+        size: '280 120',
         formSchema: [],
         prerequisites: { mode: 'ALL', nodeIds: [] },
         loc: go.Point.stringify(point),
@@ -278,9 +288,11 @@ export class CanvasComponent implements AfterViewInit {
         type,
         category: type,
         label: this.defaultLabel(type),
+        description: null,
         departmentName,
         parentId: laneId,
         group: laneId,
+        size: '120 52',
         formSchema: [],
         prerequisites: { mode: 'ALL', nodeIds: [] },
         loc: go.Point.stringify(point),
@@ -359,25 +371,39 @@ export class CanvasComponent implements AfterViewInit {
         .filter((node) => this.getNodeId(node) !== CanvasComponent.POOL_MASTER_ID)
         .map((node) => this.toBackendNode(node)),
       edges: [...(model.linkDataArray as unknown as DiagramEdge[])],
+      isClearAll: false,
     };
   }
 
-  private toDiagramNode(node: DiagramNode): DiagramNode & { group?: string; isGroup?: boolean; expanded?: boolean; text?: string } {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private toDiagramNode(node: DiagramNode): any {
     const isSwimlane = node.category === 'SWIMLANE' || node.type === 'SWIMLANE';
 
     const laneCategory = isSwimlane ? 'Lane' : node.category;
-    const group = isSwimlane
+    const groupFromNode = typeof node.group === 'string' && node.group.trim() ? node.group : null;
+    const groupFromParent = typeof node.parentId === 'string' && node.parentId.trim() ? node.parentId : null;
+    const group: string | undefined = isSwimlane
       ? CanvasComponent.POOL_MASTER_ID
-      : (typeof node.parentId === 'string' && node.parentId.trim() ? node.parentId : undefined);
+      : (groupFromNode ?? groupFromParent ?? undefined);
 
-    return {
+    // text is the label shown in the swimlane header; must be string | undefined (not null).
+    const rawText = isSwimlane ? (node.departmentName ?? node.label) : undefined;
+    const text: string | undefined = rawText ?? undefined;
+
+    const hydratedNode = {
       ...node,
       category: laneCategory,
       isGroup: isSwimlane,
       group,
       expanded: isSwimlane,
-      text: isSwimlane ? node.departmentName ?? node.label : undefined,
+      text,
     };
+
+    if (group === undefined) {
+      delete hydratedNode.group;
+    }
+
+    return hydratedNode;
   }
 
   private toBackendNode(node: object): DiagramNode {
@@ -385,15 +411,27 @@ export class CanvasComponent implements AfterViewInit {
     const id = this.getNodeId(node) ?? crypto.randomUUID();
     const category = typeof value['category'] === 'string' ? value['category'] : 'ACTION';
     const isLane = category === 'Lane';
+    const parentFromGroup = typeof value['group'] === 'string' && value['group'] !== CanvasComponent.POOL_MASTER_ID
+      ? value['group']
+      : null;
+    const parentFromData = typeof value['parentId'] === 'string' && value['parentId'].trim()
+      ? value['parentId']
+      : null;
     const parentId = isLane
       ? null
-      : (typeof value['parentId'] === 'string'
-      ? value['parentId']
-      : (typeof value['group'] === 'string' ? value['group'] : null));
+      : (parentFromGroup ?? parentFromData);
+    const group = isLane ? null : parentId;
     const type = isLane
       ? 'SWIMLANE'
       : (typeof value['type'] === 'string' ? value['type'] : category);
     const normalizedCategory = isLane ? 'SWIMLANE' : category;
+
+    const loc = typeof value['loc'] === 'string' && value['loc'].trim()
+      ? value['loc']
+      : null;
+    const size = typeof value['size'] === 'string' && value['size'].trim()
+      ? value['size']
+      : null;
 
     return {
       id,
@@ -401,7 +439,11 @@ export class CanvasComponent implements AfterViewInit {
       category: normalizedCategory,
       departmentName: typeof value['departmentName'] === 'string' ? value['departmentName'] : null,
       parentId,
-      label: typeof value['label'] === 'string' ? value['label'] : '',
+      group,
+      loc,
+      size,
+      label: typeof value['label'] === 'string' ? value['label'] : null,
+      description: typeof value['description'] === 'string' ? value['description'] : null,
       formSchema: Array.isArray(value['formSchema']) ? value['formSchema'] : [],
       prerequisites: (value['prerequisites'] as DiagramNode['prerequisites']) ?? null,
     };
@@ -413,8 +455,9 @@ export class CanvasComponent implements AfterViewInit {
     return typeof id === 'string' ? id : null;
   }
 
-  private ensurePoolMaster(nodes: Array<DiagramNode & { group?: string; isGroup?: boolean; expanded?: boolean; text?: string }>): Array<DiagramNode & { group?: string; isGroup?: boolean; expanded?: boolean; text?: string }> {
-    const exists = nodes.some((node) => node.id === CanvasComponent.POOL_MASTER_ID);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private ensurePoolMaster(nodes: any[]): any[] {
+    const exists = nodes.some((node) => this.getNodeId(node) === CanvasComponent.POOL_MASTER_ID);
     if (exists) {
       return nodes;
     }
@@ -427,6 +470,7 @@ export class CanvasComponent implements AfterViewInit {
         departmentName: null,
         parentId: null,
         label: 'Pool Master',
+        description: null,
         formSchema: [],
         prerequisites: null,
         isGroup: true,

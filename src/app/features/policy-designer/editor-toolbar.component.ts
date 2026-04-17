@@ -22,8 +22,6 @@ import { CommonModule } from '@angular/common';
         >
           {{ publishing ? 'Publicando...' : 'Publicar Política' }}
         </button>
-
-        <button type="button" class="ghost" (click)="logoutRequested.emit()">Cerrar sesion</button>
       </div>
     </header>
   `,

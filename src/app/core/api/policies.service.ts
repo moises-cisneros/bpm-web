@@ -57,6 +57,7 @@ export class PoliciesService {
     return {
       nodes: nodes as DiagramUpdatePayload['nodes'],
       edges: edges as DiagramUpdatePayload['edges'],
+      isClearAll: false,
     };
   }
 }

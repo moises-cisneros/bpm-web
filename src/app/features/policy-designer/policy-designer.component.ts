@@ -1,7 +1,6 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -92,9 +91,10 @@ import { EditorToolbarComponent } from './editor-toolbar.component';
   `,
   styles: [
     `
-      .designer-page { min-height: 100vh; padding: 18px; background: var(--surface); font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 12px; }
-      .layout { min-height: calc(100vh - 118px); display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 0; background: var(--surface); }
-      .canvas-column { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+      .designer-page { height: 100dvh; padding: 18px; background: var(--surface); font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+      .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 0; background: var(--surface); overflow: hidden; }
+      .canvas-column { min-width: 0; min-height: 0; background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+      app-canvas { display: block; flex: 1; min-height: 0; }
       .chat-strip { display: none; }
       .mobile-chat { display: none; }
       .ghost { color: var(--primary); text-decoration: none; padding: 8px 12px; border-radius: 8px; border: none; background: var(--surface-container-high); }
@@ -145,13 +145,40 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   readonly successToast = signal<string | null>(null);
   readonly isReadOnly = signal(false);
   readonly canvasBootReady = signal(false);
+  private viewReady = false;
+  private bootstrapVersion = 0;
 
   ngOnInit(): void {
-    // La carga inicial se orquesta en ngAfterViewInit para arrancar GoJS solo cuando
-    // departamentos y diagrama esten listos.
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const nextPolicyId = params.get('id') ?? '';
+        if (nextPolicyId === this.policyId()) {
+          return;
+        }
+
+        this.policyId.set(nextPolicyId);
+        this.selectedNode.set(null);
+        this.aiError.set(null);
+        this.publishErrors.set([]);
+        this.canvasBootReady.set(false);
+        this.sync.flushPendingChanges();
+        this.sync.disconnect();
+
+        if (!this.viewReady || !nextPolicyId) {
+          return;
+        }
+
+        this.sync.beginInitialization();
+        this.departmentsLoading.set(true);
+        this.departmentsError.set(null);
+        const currentBootstrap = ++this.bootstrapVersion;
+        void this.bootstrapDesignerData(nextPolicyId, currentBootstrap);
+      });
   }
 
   ngAfterViewInit(): void {
+    this.viewReady = true;
     const policyId = this.policyId();
     if (!policyId) {
       return;
@@ -161,11 +188,18 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     this.departmentsLoading.set(true);
     this.departmentsError.set(null);
 
-    void this.bootstrapDesignerData(policyId);
+    const currentBootstrap = ++this.bootstrapVersion;
+    void this.bootstrapDesignerData(policyId, currentBootstrap);
   }
 
   ngOnDestroy(): void {
+    this.sync.flushPendingChanges(this.policyId());
     this.sync.disconnect();
+  }
+
+  @HostListener('window:beforeunload')
+  onBeforeUnload(): void {
+    this.sync.flushPendingChanges(this.policyId());
   }
 
   onLocalCanvasChange(payload: DiagramUpdatePayload): void {
@@ -257,11 +291,15 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     }
   }
 
-  private async bootstrapDesignerData(policyId: string): Promise<void> {
+  private async bootstrapDesignerData(policyId: string, bootstrapToken: number): Promise<void> {
     const [departmentsResult, diagramResult] = await Promise.allSettled([
       firstValueFrom(this.departmentsService.getDepartments()),
       firstValueFrom(this.policiesService.getPolicyDiagram(policyId)),
     ]);
+
+    if (bootstrapToken !== this.bootstrapVersion || policyId !== this.policyId()) {
+      return;
+    }
 
     if (departmentsResult.status === 'fulfilled') {
       this.departments.set(departmentsResult.value);
@@ -270,18 +308,33 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
       this.departmentsError.set(this.describeError(departmentsResult.reason, 'No se pudieron cargar departamentos.'));
     }
 
-    this.canvasBootReady.set(true);
+    if (diagramResult.status !== 'fulfilled') {
+      this.canvasBootReady.set(false);
+      this.departmentsLoading.set(false);
+      this.sync.endInitialization();
+      this.sync.disconnect();
 
-    if (diagramResult.status === 'fulfilled') {
-      this.sync.applyRemoteChange(policyId, diagramResult.value, (remotePayload) => {
-        this.canvas?.applyExternalChanges(remotePayload);
-      });
-    } else {
-      // Un error en GET /policies/{id} no debe bloquear la paleta de departamentos.
-      this.aiError.set(this.describeError(diagramResult.reason, 'No se pudo cargar el diagrama inicial; se usara un lienzo vacio.'));
+      const baseError = this.describeError(
+        diagramResult.reason,
+        'No se pudo cargar el diagrama inicial; se aborta la sincronizacion en tiempo real para evitar estado inconsistente.',
+      );
+
+      if (diagramResult.reason instanceof HttpErrorResponse && diagramResult.reason.status === 404) {
+        this.aiError.set('La politica solicitada no existe (404). Debes crear una nueva politica o usar un ID valido antes de iniciar colaboracion.');
+      } else {
+        this.aiError.set(baseError);
+      }
+      return;
     }
 
+    this.canvasBootReady.set(true);
+    this.sync.applyRemoteChange(policyId, diagramResult.value, (remotePayload) => {
+      this.canvas?.applyExternalChanges(remotePayload);
+    });
+
     this.departmentsLoading.set(false);
+
+    this.sync.endInitialization();
 
     this.sync.remoteChanges$(policyId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -290,7 +343,6 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
           this.canvas?.applyExternalChanges(remotePayload);
         });
       });
-    this.sync.endInitialization();
   }
 
   private describeError(error: unknown, fallback: string): string {

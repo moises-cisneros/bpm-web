@@ -19,7 +19,11 @@ export interface DiagramNode {
   category: DiagramNodeCategory;
   departmentName: string | null;
   parentId: string | null;
-  label: string;
+  group: string | null;
+  loc?: string | null;
+  size?: string | null;
+  label: string | null;
+  description: string | null;
   formSchema: unknown[];
   prerequisites: DiagramPrerequisites | null;
 }
@@ -34,10 +38,14 @@ export interface DiagramEdge {
 export interface DiagramUpdatePayload {
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+  isClearAll: boolean;
+  clientSessionId?: string;
 }
 
 export interface DiagramSnapshot extends DiagramUpdatePayload {
   policyId: string;
+  sessionId?: string;
+  clientSessionId?: string;
 }
 
 export interface User {

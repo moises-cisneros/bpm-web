@@ -12,6 +12,7 @@ export class StompService {
   private readonly auth = inject(AuthService);
   private readonly isBrowser: boolean;
   private readonly rxStomp = new RxStomp();
+  private isActivated = false;
 
   constructor(@Inject(PLATFORM_ID) private platformId: Object) {
     this.isBrowser = isPlatformBrowser(this.platformId);
@@ -22,7 +23,7 @@ export class StompService {
       return;
     }
 
-    if (this.rxStomp.connected()) {
+    if (this.isActivated) {
       return;
     }
 
@@ -63,6 +64,7 @@ export class StompService {
 
     this.rxStomp.configure(config);
     this.rxStomp.activate();
+    this.isActivated = true;
   }
 
   watch(destination: string): Observable<IMessage> {
@@ -71,10 +73,6 @@ export class StompService {
     }
 
     this.connect();
-    if (!this.rxStomp.connected()) {
-      return EMPTY;
-    }
-
     return this.rxStomp.watch(destination);
   }
 
@@ -84,10 +82,6 @@ export class StompService {
     }
 
     this.connect();
-    if (!this.rxStomp.connected()) {
-      return;
-    }
-
     this.rxStomp.publish({ destination, body });
   }
 
@@ -97,5 +91,6 @@ export class StompService {
     }
 
     this.rxStomp.deactivate();
+    this.isActivated = false;
   }
 }

@@ -4,6 +4,16 @@ import * as go from 'gojs';
 const MINLENGTH = 280;
 const MINBREADTH = 120;
 
+const toFinite = (value: unknown, fallback: number): number => {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+};
+
+const normalizeLaneSize = (size: go.Size): go.Size => {
+  const width = Math.max(MINLENGTH, toFinite(size.width, MINLENGTH));
+  const height = Math.max(MINBREADTH, toFinite(size.height, MINBREADTH));
+  return new go.Size(width, height);
+};
+
 const computeMinLaneSize = (lane: go.Group): go.Size => {
   if (!lane.isSubGraphExpanded) {
     return new go.Size(MINLENGTH, 1);
@@ -48,6 +58,15 @@ const computeMinPoolSize = (pool: go.Group): go.Size => {
 };
 
 class LaneResizingTool extends go.ResizingTool {
+  private isLengtheningHandle(): boolean {
+    const handle = this.handle;
+    if (!handle) {
+      return false;
+    }
+
+    return handle.name === 'LENGTH' || handle.alignment.equals(go.Spot.Right);
+  }
+
   override computeMinSize(): go.Size {
     const lane = this.adornedObject?.part;
     if (!(lane instanceof go.Group)) {
@@ -55,8 +74,7 @@ class LaneResizingTool extends go.ResizingTool {
     }
 
     const minSize = computeMinLaneSize(lane);
-    const handle = this.handle;
-    const isLengthening = handle?.alignment.equals(go.Spot.Right) ?? false;
+    const isLengthening = this.isLengtheningHandle();
 
     if (isLengthening) {
       const pool = lane.containingGroup;
@@ -80,25 +98,45 @@ class LaneResizingTool extends go.ResizingTool {
       return;
     }
 
-    const handle = this.handle;
-    const isLengthening = handle?.alignment.equals(go.Spot.Right) ?? false;
+    const isLengthening = this.isLengtheningHandle();
+    const diagram = this.diagram;
 
     if (isLengthening) {
-      lane.containingGroup?.memberParts.each((memberLane) => {
-        if (!(memberLane instanceof go.Group)) {
-          return;
-        }
+      const pool = lane.containingGroup;
+      const baseLaneWidth = lane.resizeObject?.width;
+      const safeBaseWidth = toFinite(baseLaneWidth, MINLENGTH);
+      const requestedWidth = toFinite(newRect.width, safeBaseWidth);
+      const minFromPool = pool instanceof go.Group ? computeMinPoolSize(pool).width : MINLENGTH;
+      const targetWidth = Math.max(requestedWidth, safeBaseWidth, minFromPool, MINLENGTH);
 
-        const shape = memberLane.resizeObject;
+      if (pool instanceof go.Group) {
+        pool.memberParts.each((memberLane) => {
+          if (!(memberLane instanceof go.Group) || memberLane.category !== 'Lane') {
+            return;
+          }
+
+          const shape = memberLane.resizeObject;
+          if (shape) {
+            shape.width = targetWidth;
+          }
+        });
+      } else {
+        const shape = lane.resizeObject;
         if (shape) {
-          shape.width = newRect.width;
+          shape.width = targetWidth;
         }
-      });
+      }
     } else {
-      super.resize(newRect);
+      const laneSize = computeLaneSize(lane);
+      const safeRect = new go.Rect(
+        toFinite(newRect.x, lane.actualBounds.x),
+        toFinite(newRect.y, lane.actualBounds.y),
+        Math.max(MINLENGTH, toFinite(newRect.width, laneSize.width)),
+        Math.max(MINBREADTH, toFinite(newRect.height, laneSize.height)),
+      );
+      super.resize(safeRect);
     }
 
-    const diagram = this.diagram;
     if (diagram) {
       diagram.layout.invalidateLayout();
       diagram.findTopLevelGroups().each((group) => {
@@ -179,25 +217,29 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
   return zone.runOutsideAngular(() => {
     const parseSizeSafe = (value: unknown): go.Size => {
       if (value instanceof go.Size) {
-        return value;
+        return normalizeLaneSize(value);
       }
       if (typeof value === 'string' && value.trim()) {
         try {
-          return go.Size.parse(value);
+          return normalizeLaneSize(go.Size.parse(value));
         } catch {
-          return new go.Size(NaN, NaN);
+          return new go.Size(MINLENGTH, MINBREADTH);
         }
       }
       if (value && typeof value === 'object') {
         const candidate = value as { width?: unknown; height?: unknown };
-        const width = typeof candidate.width === 'number' ? candidate.width : NaN;
-        const height = typeof candidate.height === 'number' ? candidate.height : NaN;
-        return new go.Size(width, height);
+        return normalizeLaneSize(new go.Size(
+          toFinite(candidate.width, MINLENGTH),
+          toFinite(candidate.height, MINBREADTH),
+        ));
       }
-      return new go.Size(NaN, NaN);
+      return new go.Size(MINLENGTH, MINBREADTH);
     };
 
-    const stringifySizeSafe = (size: go.Size): string => go.Size.stringify(size ?? new go.Size(NaN, NaN));
+    const stringifySizeSafe = (size: go.Size): string => {
+      const safe = size ? normalizeLaneSize(size) : new go.Size(MINLENGTH, MINBREADTH);
+      return go.Size.stringify(safe);
+    };
 
     const token = (name: string, fallback: string): string => {
       if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') {
@@ -339,6 +381,7 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
 
     diagram.initialAutoScale = go.Diagram.Uniform;
     diagram.allowDrop = true;
+    diagram.allowResize = true;
     diagram.model = new go.GraphLinksModel({
       nodeKeyProperty: 'id',
       nodeGroupKeyProperty: 'group',
@@ -355,6 +398,35 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
     diagram.toolManager.linkingTool.portTargeted = updateLinkingFeedback;
     diagram.toolManager.relinkingTool.portTargeted = updateLinkingFeedback;
 
+    // Persist lane size after every resize operation.
+    // LaneResizingTool modifies the SHAPE element directly, so the Group-level
+    // desiredSize binding does not fire. We listen for PartResized and write
+    // the current shape dimensions into data['size'] so they survive a backend
+    // round-trip and are restored via the desiredSize binding on next load.
+    diagram.addDiagramListener('PartResized', (event) => {
+      const lane = event.subject.part;
+      if (!(lane instanceof go.Group) || lane.category !== 'Lane') {
+        return;
+      }
+
+      const shape = lane.findObject('SHAPE') as go.Shape | null;
+      if (!shape) {
+        return;
+      }
+
+      const model = diagram.model as go.GraphLinksModel;
+      model.startTransaction('persist-lane-size');
+      model.setDataProperty(
+        lane.data,
+        'size',
+        go.Size.stringify(new go.Size(
+          Math.max(MINLENGTH, toFinite(shape.actualBounds.width, MINLENGTH)),
+          Math.max(MINBREADTH, toFinite(shape.actualBounds.height, MINBREADTH)),
+        )),
+      );
+      model.commitTransaction('persist-lane-size');
+    });
+
     diagram.mouseDragOver = (event) => {
       const hasInvalid = event.diagram.selection.any((part) => part instanceof go.Node && !(part instanceof go.Group) && !isInsideLane(part));
       if (hasInvalid) {
@@ -370,7 +442,7 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
     };
 
     const groupStyle = (group: go.Group): void => {
-      group.layerName = 'Background';
+      group.layerName = '';
       group.background = 'transparent';
       group.movable = true;
       group.copyable = false;
@@ -382,23 +454,32 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
 
     diagram.groupTemplateMap.add(
       'Lane',
-      new go.Group('Horizontal')
+      new go.Group('Vertical')
         .apply(groupStyle)
         .set({
+          isSubGraphExpanded: true,
+          selectable: true,
+          movable: false,
+          background: 'rgba(0,0,0,0.001)',
           selectionObjectName: 'SHAPE',
+          selectionAdorned: true,
           resizable: true,
+          resizeCellSize: new go.Size(8, 8),
           resizeObjectName: 'SHAPE',
-          layout: new go.LayeredDigraphLayout({
-            isInitial: false,
-            isOngoing: false,
-            direction: 0,
-            columnSpacing: 16,
-            layerSpacing: 16,
-          }),
           computesBoundsAfterDrag: true,
           computesBoundsIncludingLinks: false,
           computesBoundsIncludingLocation: true,
           handlesDragDropForMembers: true,
+          // Prevent collapsing the swimlane under any circumstance.
+          // If isSubGraphExpanded is set to false for any reason (keyboard shortcuts,
+          // programmatic calls, etc.), immediately revert it to keep the lane always open.
+          subGraphExpandedChanged: (group: go.Group) => {
+            if (!group.isSubGraphExpanded) {
+              group.diagram?.commit(() => {
+                group.isSubGraphExpanded = true;
+              }, 'force-expand-lane');
+            }
+          },
           mouseDrop: (event, laneObj) => {
             const lane = laneObj.part;
             if (!(lane instanceof go.Group)) {
@@ -418,16 +499,15 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
             }
           },
         })
-        .bindTwoWay('isSubGraphExpanded', 'expanded')
+        .bind(new go.Binding('desiredSize', 'size', parseSizeSafe).makeTwoWay(stringifySizeSafe))
         .add(
           new go.Panel('Horizontal', {
             name: 'HEADER',
-            angle: 270,
-            alignment: go.Spot.Center,
+            angle: 0,
+            alignment: go.Spot.Left,
           })
             .add(
               new go.Panel('Horizontal')
-                .bindObject('visible', 'isSubGraphExpanded')
                 .add(
                   new go.Shape('Diamond', {
                     width: 8,
@@ -440,17 +520,17 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
                     stroke: onSurface,
                   }).bind('text', 'departmentName'),
                 ),
-              go.GraphObject.build('SubGraphExpanderButton', { margin: 5 }),
             ),
           new go.Panel('Auto')
             .add(
               new go.Shape('Rectangle', {
                 name: 'SHAPE',
-                fill: 'rgba(0,0,0,0)',
+                fill: 'rgba(150, 170, 190, 0.06)',
                 stroke: outline,
-                strokeWidth: 1.2,
+                strokeWidth: 1.6,
                 minSize: new go.Size(MINLENGTH, MINBREADTH),
-              }).bindTwoWay('desiredSize', 'size', parseSizeSafe, stringifySizeSafe),
+                cursor: 'default',
+              }),
               new go.Placeholder({
                 padding: 12,
                 alignment: go.Spot.TopLeft,
@@ -464,30 +544,22 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
         .add(
           new go.Placeholder(),
           new go.Shape({
+            name: 'LENGTH',
             alignment: go.Spot.Right,
-            desiredSize: new go.Size(7, 50),
+            desiredSize: new go.Size(14, 84),
             fill: '#a9dcff',
             stroke: '#2d85bd',
+            strokeWidth: 1.4,
             cursor: 'col-resize',
-          }).bindObject('visible', '', (adornment) => {
-            if (!adornment.adornedPart) {
-              return false;
-            }
-
-            return adornment.adornedPart.isSubGraphExpanded;
           }),
           new go.Shape({
+            name: 'BREADTH',
             alignment: go.Spot.Bottom,
-            desiredSize: new go.Size(50, 7),
+            desiredSize: new go.Size(84, 14),
             fill: '#a9dcff',
             stroke: '#2d85bd',
+            strokeWidth: 1.4,
             cursor: 'row-resize',
-          }).bindObject('visible', '', (adornment) => {
-            if (!adornment.adornedPart) {
-              return false;
-            }
-
-            return adornment.adornedPart.isSubGraphExpanded;
           }),
         );
 
@@ -512,8 +584,29 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
 
     const createNodeTemplate = (
       shapeName: go.Shape['figure'],
-      config: { fromLinkable: boolean; toLinkable: boolean; desiredSize?: go.Size },
+      config: {
+        fromLinkable: boolean;
+        toLinkable: boolean;
+        desiredSize?: go.Size;
+        minSize?: go.Size;
+      },
     ): go.Node => {
+      const makePort = (id: string, spot: go.Spot): go.Shape => {
+        return new go.Shape('Circle', {
+          portId: id,
+          alignment: spot,
+          alignmentFocus: spot,
+          fromSpot: spot,
+          toSpot: spot,
+          fromLinkable: config.fromLinkable,
+          toLinkable: config.toLinkable,
+          fill: 'rgba(0,0,0,0)',
+          stroke: null,
+          desiredSize: new go.Size(12, 12),
+          cursor: 'crosshair',
+        });
+      };
+
       const shapeConfig: {
         stroke: string;
         strokeWidth: number;
@@ -527,23 +620,84 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
         minSize: new go.Size(120, 52),
       };
 
+      if (config.minSize instanceof go.Size) {
+        shapeConfig.minSize = config.minSize;
+      }
+
       if (config.desiredSize instanceof go.Size) {
         shapeConfig.desiredSize = config.desiredSize;
       }
 
-      return new go.Node('Auto', {
+      return new go.Node('Spot', {
         locationSpot: go.Spot.Center,
         cursor: 'pointer',
-        fromLinkable: config.fromLinkable,
-        toLinkable: config.toLinkable,
+        fromLinkable: false,
+        toLinkable: false,
         dragComputation: stayInGroup,
       })
         .bindTwoWay('location', 'loc', go.Point.parse, go.Point.stringify)
         .add(
-          new go.Shape(shapeName, shapeConfig),
+          new go.Panel('Auto')
+            .add(
+              new go.Shape(shapeName, shapeConfig),
+              new go.TextBlock({
+                margin: 10,
+                font: '600 12px Inter, sans-serif',
+                stroke: onSurface,
+                editable: false,
+                textAlign: 'center',
+              }).bindTwoWay('text', 'label'),
+            ),
+          makePort('T', go.Spot.Top),
+          makePort('R', go.Spot.Right),
+          makePort('B', go.Spot.Bottom),
+          makePort('L', go.Spot.Left),
+        );
+    };
+
+    const createTerminatorTemplate = (config: { fromLinkable: boolean; toLinkable: boolean }): go.Node => {
+      const makePort = (id: string, spot: go.Spot): go.Shape => {
+        return new go.Shape('Circle', {
+          portId: id,
+          alignment: spot,
+          alignmentFocus: spot,
+          fromSpot: spot,
+          toSpot: spot,
+          fromLinkable: config.fromLinkable,
+          toLinkable: config.toLinkable,
+          fill: 'rgba(0,0,0,0)',
+          stroke: null,
+          desiredSize: new go.Size(12, 12),
+          cursor: 'crosshair',
+        });
+      };
+
+      return new go.Node('Vertical', {
+        locationSpot: go.Spot.Center,
+        cursor: 'pointer',
+        fromLinkable: false,
+        toLinkable: false,
+        dragComputation: stayInGroup,
+      })
+        .bindTwoWay('location', 'loc', go.Point.parse, go.Point.stringify)
+        .add(
+          new go.Panel('Spot')
+            .add(
+              new go.Shape('Circle', {
+                stroke: outline,
+                strokeWidth: 1.2,
+                fill: surfaceLowest,
+                minSize: new go.Size(40, 40),
+                desiredSize: new go.Size(40, 40),
+              }),
+              makePort('T', go.Spot.Top),
+              makePort('R', go.Spot.Right),
+              makePort('B', go.Spot.Bottom),
+              makePort('L', go.Spot.Left),
+            ),
           new go.TextBlock({
-            margin: 10,
-            font: '600 12px Inter, sans-serif',
+            margin: new go.Margin(4, 0, 0, 0),
+            font: '600 11px Inter, sans-serif',
             stroke: onSurface,
             editable: false,
             textAlign: 'center',
@@ -554,8 +708,8 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
     diagram.nodeTemplateMap.add('ACTION', createNodeTemplate('RoundedRectangle', { fromLinkable: true, toLinkable: true }));
     diagram.nodeTemplateMap.add('DECISION', createNodeTemplate('Diamond', { fromLinkable: true, toLinkable: true, desiredSize: new go.Size(110, 84) }));
     diagram.nodeTemplateMap.add('PARALLEL', createNodeTemplate('Rectangle', { fromLinkable: true, toLinkable: true }));
-    diagram.nodeTemplateMap.add('START', createNodeTemplate('Circle', { fromLinkable: true, toLinkable: false, desiredSize: new go.Size(62, 62) }));
-    diagram.nodeTemplateMap.add('END', createNodeTemplate('Circle', { fromLinkable: false, toLinkable: true, desiredSize: new go.Size(62, 62) }));
+    diagram.nodeTemplateMap.add('START', createTerminatorTemplate({ fromLinkable: true, toLinkable: false }));
+    diagram.nodeTemplateMap.add('END', createTerminatorTemplate({ fromLinkable: false, toLinkable: true }));
 
     diagram.linkTemplate = new go.Link({
       routing: go.Routing.AvoidsNodes,
@@ -564,8 +718,6 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
       relinkableFrom: true,
       relinkableTo: true,
     })
-      .bindTwoWay('from', 'sourceNodeId')
-      .bindTwoWay('to', 'targetNodeId')
       .add(new go.Shape({ stroke: outline, strokeWidth: 2 }))
       .add(new go.Shape({ toArrow: 'Standard', stroke: null, fill: outline }));
 
