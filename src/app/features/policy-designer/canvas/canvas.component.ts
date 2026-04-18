@@ -6,7 +6,7 @@ import type { DiagramUpdatePayload, DiagramNode, DiagramEdge } from '../../../sh
 import { DiagramCommandService } from '../../../core/api/diagram-command.service';
 import { DiagramSyncService } from '../../../core/stomp/diagram-sync.service';
 import type { DiagramCommand } from '../../../shared/models/diagram-command.models';
-import type { NodePropertyUpdate, PaletteDragPayload, SelectedNodeInfo, UmlElementType } from '../../../shared/models/designer.models';
+import type { FormSchemaField, NodePropertyUpdate, PaletteDragPayload, SelectedNodeInfo, UmlElementType } from '../../../shared/models/designer.models';
 
 @Component({
   standalone: true,
@@ -40,6 +40,7 @@ export class CanvasComponent implements AfterViewInit {
   private diagram: go.Diagram | null = null;
   private isApplyingRemoteChange = false;
   private isReadOnly = false;
+  private nextLocalChangeShouldApply = false;
   private viewInitialized = false;
   private diagramInitialized = false;
   private canBoot = false;
@@ -89,6 +90,9 @@ export class CanvasComponent implements AfterViewInit {
           return;
         }
 
+        snapshot.applyChanges = this.nextLocalChangeShouldApply;
+        this.nextLocalChangeShouldApply = false;
+
         this.zone.run(() => {
           this.localChange.emit(snapshot);
         });
@@ -126,7 +130,7 @@ export class CanvasComponent implements AfterViewInit {
       model.nodeDataArray = this.ensurePoolMaster([
         ...payload.nodes.map((node) => this.toDiagramNode(node)),
       ]);
-      model.linkDataArray = payload.edges as unknown as object[];
+      model.linkDataArray = payload.edges.map((edge) => this.toDiagramEdge(edge)) as unknown as object[];
       model.commitTransaction('remote-sync');
     });
     this.isApplyingRemoteChange = false;
@@ -134,6 +138,10 @@ export class CanvasComponent implements AfterViewInit {
 
   setReadOnly(value: boolean): void {
     this.readOnly = value;
+  }
+
+  requestApplyChangesOnNextLocalChange(): void {
+    this.nextLocalChangeShouldApply = true;
   }
 
   applyDiagramCommands(commands: DiagramCommand[]): void {
@@ -178,6 +186,18 @@ export class CanvasComponent implements AfterViewInit {
       }
       if ('conditions' in update) {
         model.setDataProperty(node, 'conditions', Array.isArray(update.conditions) ? update.conditions : null);
+      }
+      if ('decisionType' in update) {
+        model.setDataProperty(node, 'decisionType', update.decisionType ?? null);
+      }
+      if ('loopCount' in update) {
+        const loopCount = typeof update.loopCount === 'number' && Number.isFinite(update.loopCount)
+          ? Math.max(1, Math.trunc(update.loopCount))
+          : null;
+        model.setDataProperty(node, 'loopCount', loopCount);
+      }
+      if ('formSchema' in update) {
+        model.setDataProperty(node, 'formSchema', Array.isArray(update.formSchema) ? update.formSchema : []);
       }
       model.commitTransaction('update-node-properties');
     });
@@ -318,7 +338,9 @@ export class CanvasComponent implements AfterViewInit {
         prerequisites: { mode: 'ALL', nodeIds: [] },
         actionType: type === 'ACTION' ? 'OTHER' : null,
         actionName: type === 'ACTION' ? 'Nueva acción' : null,
-        conditions: type === 'DECISION' ? ['Si', 'No'] : null,
+        conditions: type === 'DECISION' ? ['SI', 'NO'] : null,
+        decisionType: type === 'DECISION' ? 'CONDITIONAL' : null,
+        loopCount: null,
         loc: go.Point.stringify(point),
       });
       model.commitTransaction('add-uml-node');
@@ -378,6 +400,7 @@ export class CanvasComponent implements AfterViewInit {
     return {
       id,
       type: typeof data['type'] === 'string' ? data['type'] : 'UNKNOWN',
+      category: typeof data['category'] === 'string' ? data['category'] : null,
       label: typeof data['label'] === 'string' ? data['label'] : '',
       departmentName: typeof data['departmentName'] === 'string' ? data['departmentName'] : '',
       departmentId: typeof data['departmentId'] === 'string' ? data['departmentId'] : null,
@@ -387,6 +410,11 @@ export class CanvasComponent implements AfterViewInit {
       conditions: Array.isArray(data['conditions'])
         ? data['conditions'].filter((entry): entry is string => typeof entry === 'string')
         : [],
+      decisionType: data['decisionType'] === 'LOOP' ? 'LOOP' : (data['decisionType'] === 'CONDITIONAL' ? 'CONDITIONAL' : null),
+      loopCount: typeof data['loopCount'] === 'number' && Number.isFinite(data['loopCount'])
+        ? Math.max(1, Math.trunc(data['loopCount']))
+        : null,
+      formSchema: this.normalizeFormSchema(data['formSchema']),
     };
   }
 
@@ -400,9 +428,55 @@ export class CanvasComponent implements AfterViewInit {
       nodes: (model.nodeDataArray as unknown as object[])
         .filter((node) => this.getNodeId(node) !== CanvasComponent.POOL_MASTER_ID)
         .map((node) => this.toBackendNode(node)),
-      edges: [...(model.linkDataArray as unknown as DiagramEdge[])],
+      edges: (model.linkDataArray as unknown as object[])
+        .map((edge) => this.toBackendEdge(edge)),
+      applyChanges: false,
       isClearAll: false,
     };
+  }
+
+  private toDiagramEdge(edge: DiagramEdge): DiagramEdge {
+    const normalizedLabel = this.normalizeEdgeLabel(edge.label ?? edge.text ?? edge.condition ?? null);
+    const normalizedCondition = this.normalizeEdgeLabel(edge.condition ?? null);
+
+    return {
+      ...edge,
+      label: normalizedLabel,
+      text: normalizedLabel,
+      condition: normalizedCondition,
+    };
+  }
+
+  private toBackendEdge(edge: object): DiagramEdge {
+    const value = edge as Record<string, unknown>;
+    const normalizedLabel = this.normalizeEdgeLabel(
+      typeof value['label'] === 'string'
+        ? value['label']
+        : (typeof value['text'] === 'string' ? value['text'] : (typeof value['condition'] === 'string' ? value['condition'] : null)),
+    );
+    const normalizedCondition = this.normalizeEdgeLabel(typeof value['condition'] === 'string' ? value['condition'] : null);
+
+    const id = this.getNodeId(edge) ?? crypto.randomUUID();
+    const sourceNodeId = typeof value['sourceNodeId'] === 'string' ? value['sourceNodeId'] : '';
+    const targetNodeId = typeof value['targetNodeId'] === 'string' ? value['targetNodeId'] : '';
+
+    return {
+      id,
+      sourceNodeId,
+      targetNodeId,
+      condition: normalizedCondition,
+      label: normalizedLabel,
+      text: normalizedLabel,
+    };
+  }
+
+  private normalizeEdgeLabel(value: string | null): string | null {
+    if (typeof value !== 'string') {
+      return null;
+    }
+
+    const normalized = value.trim();
+    return normalized.length > 0 ? normalized : null;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -522,6 +596,13 @@ export class CanvasComponent implements AfterViewInit {
     const conditions = Array.isArray(value['conditions'])
       ? value['conditions'].filter((entry): entry is string => typeof entry === 'string')
       : null;
+    const decisionType = value['decisionType'] === 'LOOP'
+      ? 'LOOP'
+      : (value['decisionType'] === 'CONDITIONAL' ? 'CONDITIONAL' : null);
+    const loopCount = typeof value['loopCount'] === 'number' && Number.isFinite(value['loopCount'])
+      ? Math.max(1, Math.trunc(value['loopCount']))
+      : null;
+    const formSchema = this.normalizeFormSchema(value['formSchema']);
 
     return {
       ...preserved,
@@ -538,12 +619,50 @@ export class CanvasComponent implements AfterViewInit {
       height,
       label: typeof value['label'] === 'string' ? value['label'] : null,
       description: typeof value['description'] === 'string' ? value['description'] : null,
-      formSchema: Array.isArray(value['formSchema']) ? value['formSchema'] : [],
+      formSchema,
       prerequisites: (value['prerequisites'] as DiagramNode['prerequisites']) ?? null,
       actionType,
       actionName,
       conditions,
+      decisionType,
+      loopCount,
     };
+  }
+
+  private normalizeFormSchema(value: unknown): FormSchemaField[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    return value
+      .map((entry) => {
+        if (!entry || typeof entry !== 'object') {
+          return null;
+        }
+
+        const candidate = entry as Record<string, unknown>;
+        const fieldName = typeof candidate['fieldName'] === 'string' ? candidate['fieldName'].trim() : '';
+        const description = typeof candidate['description'] === 'string' ? candidate['description'].trim() : '';
+        const rawType = typeof candidate['fieldType'] === 'string' ? candidate['fieldType'].trim().toUpperCase() : '';
+        const fieldType = rawType === 'TEXT' || rawType === 'NUMBER' || rawType === 'DROPDOWN' || rawType === 'CHECKBOX' || rawType === 'FILE'
+          ? rawType
+          : 'TEXT';
+        const options = Array.isArray(candidate['options'])
+          ? candidate['options'].filter((option): option is string => typeof option === 'string').map((option) => option.trim()).filter((option) => option.length > 0)
+          : [];
+
+        if (!fieldName || !description) {
+          return null;
+        }
+
+        return {
+          fieldName,
+          description,
+          fieldType,
+          options: fieldType === 'DROPDOWN' ? options : [],
+        } as FormSchemaField;
+      })
+      .filter((entry): entry is FormSchemaField => !!entry);
   }
 
   private cloneBackendSafeNode(value: Record<string, unknown>): Record<string, unknown> {

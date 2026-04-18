@@ -296,6 +296,16 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
       return typeof type === 'string' ? type : '';
     };
 
+    const getDecisionType = (node: go.Node | null): string => {
+      if (!node) {
+        return '';
+      }
+
+      const data = node.data as Record<string, unknown>;
+      const decisionType = data['decisionType'];
+      return typeof decisionType === 'string' ? decisionType : '';
+    };
+
     const countOutgoingLinks = (node: go.Node | null): number => {
       if (!node) {
         return 0;
@@ -341,7 +351,12 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
       }
 
       if (fromType === 'DECISION') {
-        return outgoing < 2;
+        const decisionType = getDecisionType(fromNode);
+        if (decisionType === 'CONDITIONAL') {
+          return outgoing < 2;
+        }
+
+        return true;
       }
 
       if (fromType === 'PARALLEL') {
@@ -424,31 +439,122 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
     diagram.toolManager.linkingTool.portTargeted = updateLinkingFeedback;
     diagram.toolManager.relinkingTool.portTargeted = updateLinkingFeedback;
 
-    // Persist lane size after every resize operation.
-    // LaneResizingTool modifies the SHAPE element directly, so the Group-level
-    // desiredSize binding does not fire. We listen for PartResized and write
-    // the current shape dimensions into data['size'] so they survive a backend
-    // round-trip and are restored via the desiredSize binding on next load.
+    // Persist geometry for the full pool on lane resize.
+    // PoolLayout can reposition sibling lanes; persisting all lane size+loc
+    // avoids stale snapshots where only the actively resized lane is updated.
     diagram.addDiagramListener('PartResized', (event) => {
       const lane = event.subject.part;
       if (!(lane instanceof go.Group) || lane.category !== 'Lane') {
         return;
       }
 
-      const shape = lane.findObject('SHAPE') as go.Shape | null;
-      if (!shape) {
-        return;
+      const pool = lane.containingGroup;
+      const lanes: go.Group[] = [];
+      if (pool instanceof go.Group && pool.category === 'Pool') {
+        pool.memberParts.each((member) => {
+          if (member instanceof go.Group && member.category === 'Lane') {
+            lanes.push(member);
+          }
+        });
+      } else {
+        lanes.push(lane);
       }
 
       const model = diagram.model as go.GraphLinksModel;
       model.startTransaction('persist-lane-size');
-      const nextWidth = Math.max(MINLENGTH, toFinite(shape.actualBounds.width, MINLENGTH));
-      const nextHeight = Math.max(MINBREADTH, toFinite(shape.actualBounds.height, MINBREADTH));
-      persistLaneSize(model, lane.data,
-        nextWidth,
-        nextHeight,
-      );
+      for (const currentLane of lanes) {
+        const nextWidth = Math.max(MINLENGTH, toFinite(currentLane.actualBounds.width, MINLENGTH));
+        const nextHeight = Math.max(MINBREADTH, toFinite(currentLane.actualBounds.height, MINBREADTH));
+        persistLaneSize(model, currentLane.data, nextWidth, nextHeight);
+        model.setDataProperty(currentLane.data, 'loc', go.Point.stringify(currentLane.location));
+      }
       model.commitTransaction('persist-lane-size');
+    });
+
+    const enforceConditionalLinkLabels = (link: go.Link): void => {
+      if (!(link instanceof go.Link)) {
+        return;
+      }
+
+      const fromNode = link.fromNode;
+      if (!fromNode || getNodeType(fromNode) !== 'DECISION' || getDecisionType(fromNode) !== 'CONDITIONAL') {
+        return;
+      }
+
+      const outgoingLinks: go.Link[] = [];
+      fromNode.findLinksOutOf().each((item) => outgoingLinks.push(item));
+      if (outgoingLinks.length > 2) {
+        const model = diagram.model as go.GraphLinksModel;
+        model.startTransaction('enforce-conditional-max-2-links');
+        model.removeLinkData(link.data);
+        model.commitTransaction('enforce-conditional-max-2-links');
+        return;
+      }
+
+      const model = diagram.model as go.GraphLinksModel;
+      const normalizeCondition = (raw: unknown): 'SI' | 'NO' | null => {
+        if (typeof raw !== 'string') {
+          return null;
+        }
+
+        const normalized = raw.trim().toUpperCase();
+        if (normalized === 'SI') {
+          return 'SI';
+        }
+        if (normalized === 'NO') {
+          return 'NO';
+        }
+        return null;
+      };
+
+      const occupied = new Set<'SI' | 'NO'>();
+      model.startTransaction('set-conditional-edge-label');
+      for (const outgoing of outgoingLinks) {
+        const current = normalizeCondition(
+          typeof outgoing.data?.['label'] === 'string'
+            ? outgoing.data['label']
+            : (typeof outgoing.data?.['text'] === 'string'
+              ? outgoing.data['text']
+              : outgoing.data?.['condition']),
+        );
+        if (current && outgoing !== link) {
+          occupied.add(current);
+        }
+
+        if (current && outgoing.data?.['condition'] !== current) {
+          model.setDataProperty(outgoing.data, 'condition', current);
+        }
+        if (current && outgoing.data?.['label'] !== current) {
+          model.setDataProperty(outgoing.data, 'label', current);
+        }
+        if (current && outgoing.data?.['text'] !== current) {
+          model.setDataProperty(outgoing.data, 'text', current);
+        }
+      }
+
+      const nextCondition = occupied.has('SI') ? 'NO' : 'SI';
+      model.setDataProperty(link.data, 'condition', nextCondition);
+      model.setDataProperty(link.data, 'label', nextCondition);
+      model.setDataProperty(link.data, 'text', nextCondition);
+      model.commitTransaction('set-conditional-edge-label');
+    };
+
+    diagram.addDiagramListener('LinkDrawn', (event) => {
+      const link = event.subject;
+      if (!(link instanceof go.Link)) {
+        return;
+      }
+
+      enforceConditionalLinkLabels(link);
+    });
+
+    diagram.addDiagramListener('LinkRelinked', (event) => {
+      const link = event.subject;
+      if (!(link instanceof go.Link)) {
+        return;
+      }
+
+      enforceConditionalLinkLabels(link);
     });
 
     diagram.mouseDragOver = (event) => {
@@ -554,7 +660,17 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
                 strokeWidth: 1.6,
                 minSize: new go.Size(MINLENGTH, MINBREADTH),
                 cursor: 'default',
-              }),
+              })
+                .bind(new go.Binding(
+                  'width',
+                  'width',
+                  (value: unknown): number => Math.max(MINLENGTH, toFinite(value, MINLENGTH)),
+                ).makeTwoWay((value: unknown): number => Math.max(MINLENGTH, toFinite(value, MINLENGTH))))
+                .bind(new go.Binding(
+                  'height',
+                  'height',
+                  (value: unknown): number => Math.max(MINBREADTH, toFinite(value, MINBREADTH)),
+                ).makeTwoWay((value: unknown): number => Math.max(MINBREADTH, toFinite(value, MINBREADTH)))),
               new go.Placeholder({
                 padding: 12,
                 alignment: go.Spot.TopLeft,
@@ -743,7 +859,25 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
       relinkableTo: true,
     })
       .add(new go.Shape({ stroke: outline, strokeWidth: 2 }))
-      .add(new go.Shape({ toArrow: 'Standard', stroke: null, fill: outline }));
+      .add(new go.Shape({ toArrow: 'Standard', stroke: null, fill: outline }))
+      .add(
+        new go.Panel('Auto')
+          .add(
+            new go.Shape('RoundedRectangle', {
+              fill: surfaceLow,
+              stroke: null,
+            }),
+            new go.TextBlock({
+              margin: new go.Margin(3, 6, 3, 6),
+              font: '600 11px Inter, sans-serif',
+              stroke: onSurfaceVariant,
+              editable: false,
+            }).bindTwoWay('text', 'label'),
+          )
+          .bind(new go.Binding('visible', 'label', (value: unknown): boolean => {
+            return typeof value === 'string' && value.trim().length > 0;
+          })),
+      );
 
     if (diagram.div) {
       diagram.div.style.background = surface;

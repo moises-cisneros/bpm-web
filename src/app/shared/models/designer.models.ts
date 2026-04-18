@@ -1,5 +1,15 @@
 export type UmlElementType = 'START' | 'END' | 'ACTION' | 'DECISION';
 
+export type DecisionType = 'CONDITIONAL' | 'LOOP';
+export type FormFieldType = 'TEXT' | 'NUMBER' | 'DROPDOWN' | 'CHECKBOX' | 'FILE';
+
+export interface FormSchemaField {
+  fieldName: string;
+  description: string;
+  fieldType: FormFieldType;
+  options: string[];
+}
+
 export interface PaletteDragPayload {
   kind: 'department' | 'uml';
   departmentName?: string;
@@ -9,6 +19,7 @@ export interface PaletteDragPayload {
 export interface SelectedNodeInfo {
   id: string;
   type: string;
+  category?: string | null;
   label: string;
   departmentName: string;
   departmentId: string | null;
@@ -16,6 +27,9 @@ export interface SelectedNodeInfo {
   actionType: string | null;
   actionName: string;
   conditions: string[];
+  decisionType: DecisionType | null;
+  loopCount: number | null;
+  formSchema: FormSchemaField[];
 }
 
 export interface NodePropertyUpdate {
@@ -26,4 +40,7 @@ export interface NodePropertyUpdate {
   actionType?: string | null;
   actionName?: string | null;
   conditions?: string[] | null;
+  decisionType?: DecisionType | null;
+  loopCount?: number | null;
+  formSchema?: FormSchemaField[] | null;
 }

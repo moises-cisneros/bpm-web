@@ -99,18 +99,28 @@ export class DiagramSyncService {
   publishLocalChange(policyId: string, payload: DiagramUpdatePayload): void {
     this.persistLocalDraft(policyId, payload);
 
+    const normalizedPayload: DiagramUpdatePayload = {
+      ...payload,
+      applyChanges: payload.applyChanges === true,
+    };
+
+    this.pendingPayloadByPolicy.set(policyId, normalizedPayload);
+
     if (this.isInitializing || this.isApplyingRemoteChange) {
       return;
     }
 
     const hasPersistedBaseline = this.lastPublishedHashByPolicy.has(policyId);
-    const isEmptyPayload = payload.nodes.length === 0 && payload.edges.length === 0;
-    if (!hasPersistedBaseline && isEmptyPayload && payload.isClearAll !== true) {
+    const isEmptyPayload = normalizedPayload.nodes.length === 0 && normalizedPayload.edges.length === 0;
+    if (!hasPersistedBaseline && isEmptyPayload && normalizedPayload.isClearAll !== true) {
       return;
     }
 
-    this.pendingPayloadByPolicy.set(policyId, payload);
-    this.outbound$.next({ policyId, payload });
+    if (normalizedPayload.applyChanges !== true) {
+      return;
+    }
+
+    this.outbound$.next({ policyId, payload: normalizedPayload });
   }
 
   flushPendingChanges(policyId?: string): void {
@@ -146,6 +156,7 @@ export class DiagramSyncService {
       filter(([_, ready]) => ready),
       rxMap(([payload]) => ({
         ...payload,
+        applyChanges: payload.applyChanges === true,
         clientSessionId: this.clientSessionId,
       } as DiagramUpdatePayload)),
       filter((snapshot) => snapshot.isClearAll === true || (snapshot.nodes.length + snapshot.edges.length) > 0),
@@ -181,6 +192,7 @@ export class DiagramSyncService {
 
     const payloadWithSession = {
       ...payload,
+      applyChanges: true,
       clientSessionId: this.clientSessionId,
     } as DiagramUpdatePayload;
     const serialized = JSON.stringify(payloadWithSession);
@@ -205,6 +217,7 @@ export class DiagramSyncService {
     return JSON.stringify({
       nodes: payload.nodes,
       edges: payload.edges,
+      applyChanges: payload.applyChanges === true,
       isClearAll: payload.isClearAll,
     });
   }

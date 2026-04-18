@@ -218,6 +218,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   onNodePropertyUpdated(update: NodePropertyUpdate): void {
+    this.canvas?.requestApplyChangesOnNextLocalChange();
     this.canvas?.updateNodeProperties(update);
 
     const current = this.selectedNode();
@@ -230,6 +231,9 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
         actionType: update.actionType ?? current.actionType,
         actionName: update.actionName ?? current.actionName,
         conditions: Array.isArray(update.conditions) ? update.conditions : current.conditions,
+        decisionType: update.decisionType ?? current.decisionType,
+        loopCount: typeof update.loopCount === 'number' ? update.loopCount : current.loopCount,
+        formSchema: Array.isArray(update.formSchema) ? update.formSchema : current.formSchema,
       });
     }
   }
