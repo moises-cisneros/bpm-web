@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Output, effect, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, effect, input, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { Department } from '../../shared/models/department.models';
 import type { DecisionType, FormFieldType, FormSchemaField, NodePropertyUpdate, SelectedNodeInfo } from '../../shared/models/designer.models';
+import { AlertsService } from '../../core/ui/alerts.service';
 
-type ActionType = 'FORM' | 'UPLOAD_DOCUMENT' | 'REGISTER_DATA' | 'APPROVAL' | 'NOTIFICATION' | 'OTHER';
+type ActionType = 'FORM' | 'UPLOAD_DOCUMENT' | 'REGISTER_DATA' | 'APPROVAL' | 'NOTIFICATION';
 
 interface LocalNodeData {
   id: string;
@@ -12,7 +13,6 @@ interface LocalNodeData {
   departmentId: string;
   departmentName: string;
   actionType: ActionType;
-  actionName: string;
   decisionType: DecisionType;
   loopCount: number | null;
   conditions: string[];
@@ -23,6 +23,7 @@ interface FormBuilderItem {
   fieldName: string;
   description: string;
   fieldType: FormFieldType;
+  required: boolean;
   optionsText: string;
 }
 
@@ -38,6 +39,11 @@ interface FormBuilderItem {
         <p class="caption">Selecciona un nodo para editarlo.</p>
 
         <div *ngIf="selectedNode(); else emptyState" class="form">
+          <div class="status-row">
+            <span class="chip" *ngIf="isDirty()">Cambios sin aplicar</span>
+            <span class="chip danger" *ngIf="requiresRiskAck()">Cambio con impacto</span>
+          </div>
+
           <label class="field">
             <span>Nombre</span>
             <input [value]="localNodeData().label" (input)="updateLocal('label', $any($event.target).value)" />
@@ -58,11 +64,6 @@ interface FormBuilderItem {
             <select [value]="localNodeData().actionType" (change)="onActionTypeChanged($any($event.target).value)">
               <option *ngFor="let option of actionTypeOptions" [value]="option.value">{{ option.label }}</option>
             </select>
-          </label>
-
-          <label class="field" *ngIf="showActionFields()">
-            <span>Nombre de accion</span>
-            <input [value]="localNodeData().actionName" (input)="updateLocal('actionName', $any($event.target).value)" placeholder="Ej. Carga de DNI" />
           </label>
 
           <button type="button" class="ghost" *ngIf="showActionFields()" (click)="openActionConfigModal()">Configurar accion</button>
@@ -95,6 +96,7 @@ interface FormBuilderItem {
               <input
                 type="number"
                 min="1"
+                max="100"
                 step="1"
                 [value]="localNodeData().loopCount ?? 1"
                 (input)="onLoopCountInput($any($event.target).value)"
@@ -106,7 +108,14 @@ interface FormBuilderItem {
             </p>
           </div>
 
-          <button type="button" class="btn-primary" (click)="applyChanges()">Aplicar cambios</button>
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="applyChanges()"
+            [disabled]="!isDirty()"
+          >
+            Aplicar cambios
+          </button>
         </div>
 
         <ng-template #emptyState>
@@ -133,6 +142,10 @@ interface FormBuilderItem {
           <select [value]="field.fieldType" (change)="onFormBuilderChanged(i, 'fieldType', $any($event.target).value)">
             <option *ngFor="let option of formFieldTypeOptions" [value]="option">{{ option }}</option>
           </select>
+          <label class="checkbox-row compact">
+            <input type="checkbox" [checked]="field.required" (change)="onFormBuilderRequiredChanged(i, $any($event.target).checked)" />
+            <span>Requerido</span>
+          </label>
           <input
             [value]="field.optionsText"
             (input)="onFormBuilderChanged(i, 'optionsText', $any($event.target).value)"
@@ -150,7 +163,7 @@ interface FormBuilderItem {
         </label>
 
         <label class="field">
-          <span>Tipo de archivo</span>
+          <span>Extensiones permitidas</span>
           <input [value]="uploadDocFileType()" (input)="uploadDocFileType.set($any($event.target).value)" placeholder="PDF, JPG, PNG..." />
         </label>
 
@@ -161,10 +174,10 @@ interface FormBuilderItem {
       </div>
 
       <div class="modal-content" *ngIf="localNodeData().actionType === 'REGISTER_DATA'">
-        <p class="hint">Este esquema es inmutable por contrato para REGISTER_DATA.</p>
+        <p class="hint">Este esquema es inmutable por contrato para REGISTER_DATA. Los campos maestros se inyectan automaticamente.</p>
         <ul class="schema-preview">
           <li *ngFor="let field of registerDataSchema; trackBy: trackByFieldName">
-            {{ field.fieldName }} ({{ field.fieldType }})
+            {{ field.fieldName }} ({{ field.fieldType }}) {{ field.required ? '— Requerido' : '' }}
           </li>
         </ul>
       </div>
@@ -182,12 +195,40 @@ interface FormBuilderItem {
             <option value="DROPDOWN">Dropdown SI/NO</option>
           </select>
         </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" [checked]="approvalRequireComment()" (change)="approvalRequireComment.set($any($event.target).checked)" />
+          <span>Comentario obligatorio para rechazos</span>
+        </label>
       </div>
 
       <div class="modal-content" *ngIf="localNodeData().actionType === 'NOTIFICATION'">
         <label class="field">
+          <span>Template ID</span>
+          <input
+            type="number"
+            min="1"
+            step="1"
+            [value]="notificationTemplateId()"
+            (input)="notificationTemplateId.set($any($event.target).value)"
+          />
+        </label>
+
+        <label class="field">
+          <span>Destinatario</span>
+          <select [value]="notificationRecipient()" (change)="notificationRecipient.set($any($event.target).value)">
+            <option value="CLIENT">Cliente</option>
+            <option value="FUNCIONARIO">Funcionario</option>
+          </select>
+        </label>
+
+        <label class="field">
           <span>Canal</span>
-          <input [value]="notificationChannel()" (input)="notificationChannel.set($any($event.target).value)" placeholder="EMAIL, SMS, PUSH" />
+          <select [value]="notificationChannel()" (change)="notificationChannel.set($any($event.target).value)">
+            <option value="EMAIL">Email</option>
+            <option value="PUSH">Push</option>
+            <option value="SMS">SMS</option>
+          </select>
         </label>
 
         <label class="field">
@@ -198,20 +239,6 @@ interface FormBuilderItem {
         <label class="field">
           <span>Mensaje</span>
           <input [value]="notificationMessage()" (input)="notificationMessage.set($any($event.target).value)" />
-        </label>
-      </div>
-
-      <div class="modal-content" *ngIf="localNodeData().actionType === 'OTHER'">
-        <label class="field">
-          <span>Campo base</span>
-          <input [value]="otherFieldLabel()" (input)="otherFieldLabel.set($any($event.target).value)" />
-        </label>
-
-        <label class="field">
-          <span>Tipo de dato</span>
-          <select [value]="otherFieldType()" (change)="otherFieldType.set($any($event.target).value)">
-            <option *ngFor="let option of formFieldTypeOptions" [value]="option">{{ option }}</option>
-          </select>
         </label>
       </div>
 
@@ -231,17 +258,24 @@ interface FormBuilderItem {
       .caption { margin: 6px 0 12px; color: var(--on-surface-variant); font-size: 0.8rem; font-family: Inter, sans-serif; }
       .hint { margin: 0; color: var(--on-surface-variant); font-size: 0.82rem; }
       .form { display: flex; flex-direction: column; gap: 10px; }
+      .status-row { display:flex; align-items:center; gap: 8px; flex-wrap: wrap; }
+      .chip { display:inline-flex; align-items:center; padding: 4px 10px; border-radius: 999px; background: var(--surface-container-high); color: var(--primary); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.02em; }
+      .chip.danger { background: color-mix(in srgb, var(--error) 12%, var(--surface-container-high)); color: var(--error); }
       .field { display: flex; flex-direction: column; gap: 6px; }
       .field span, .section-title { color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; font-family: Inter, sans-serif; }
       input, select { border: none; border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface); padding: 10px 12px; font-family: Manrope, sans-serif; }
       input:focus-visible, select:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-fixed) 55%, transparent); }
       .btn-primary { margin-top: 6px; background: linear-gradient(135deg, var(--primary), var(--primary-container)); color: var(--surface-container-lowest); border: none; border-radius: 8px; padding: 10px 14px; font-family: Inter, sans-serif; }
+      .btn-primary { cursor: pointer; transition: transform 60ms ease, filter 120ms ease, opacity 120ms ease; }
+      .btn-primary:active { transform: translateY(1px) scale(0.99); filter: brightness(0.98); }
+      .btn-primary:disabled { cursor: not-allowed; opacity: 0.55; transform: none; filter: none; }
       .ghost { border: none; border-radius: 8px; padding: 8px 10px; font-family: Inter, sans-serif; color: var(--primary); background: var(--surface-container-high); }
       .danger { border: none; border-radius: 8px; padding: 8px 10px; font-family: Inter, sans-serif; color: #ffffff; background: #b63f3f; }
       .empty { color: var(--on-surface-variant); font-family: Inter, sans-serif; }
 
       .decision { display: flex; flex-direction: column; gap: 8px; }
       .radio-row, .checkbox-row { display: flex; align-items: center; gap: 8px; color: var(--on-surface); }
+      .checkbox-row.compact { gap: 4px; font-size: 0.82rem; }
 
       .modal-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--on-surface) 32%, transparent); z-index: 12; }
       .action-modal {
@@ -264,7 +298,7 @@ interface FormBuilderItem {
       .modal-footer { display: flex; justify-content: flex-end; gap: 10px; }
       .conditions-head { display: flex; align-items: center; justify-content: space-between; }
       .conditions-head span { color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; font-family: Inter, sans-serif; }
-      .condition-row.builder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; }
+      .condition-row.builder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
       .schema-preview { margin: 0; padding-left: 20px; color: var(--on-surface); display: flex; flex-direction: column; gap: 6px; }
 
       @media (max-width: 900px) {
@@ -279,18 +313,22 @@ export class PropertySidebarComponent {
 
   readonly actionModalOpen = signal(false);
   readonly localNodeData = signal<LocalNodeData>(this.emptyLocalNode());
+  private readonly baselineNodeData = signal<LocalNodeData | null>(null);
+  // Kept as state but UX is handled via SweetAlert2 confirmations.
+  readonly acknowledgeDestructiveChange = signal(false);
 
-  readonly formBuilderFields = signal<FormBuilderItem[]>([{ fieldName: '', description: '', fieldType: 'TEXT', optionsText: '' }]);
+  readonly formBuilderFields = signal<FormBuilderItem[]>([{ fieldName: '', description: '', fieldType: 'TEXT', required: false, optionsText: '' }]);
   readonly uploadDocDescription = signal('');
   readonly uploadDocFileType = signal('');
   readonly uploadDocMultiple = signal(false);
   readonly approvalInstruction = signal('');
   readonly approvalMode = signal<'CHECKBOX' | 'DROPDOWN'>('CHECKBOX');
+  readonly approvalRequireComment = signal(false);
+  readonly notificationRecipient = signal<'CLIENT' | 'FUNCIONARIO'>('CLIENT');
+  readonly notificationTemplateId = signal('1');
   readonly notificationChannel = signal('EMAIL');
   readonly notificationSubject = signal('');
   readonly notificationMessage = signal('');
-  readonly otherFieldLabel = signal('datoLibre');
-  readonly otherFieldType = signal<FormFieldType>('TEXT');
 
   readonly actionTypeOptions: Array<{ label: string; value: ActionType }> = [
     { label: 'Formulario', value: 'FORM' },
@@ -298,44 +336,107 @@ export class PropertySidebarComponent {
     { label: 'Registro de Datos', value: 'REGISTER_DATA' },
     { label: 'Aprobacion', value: 'APPROVAL' },
     { label: 'Notificacion', value: 'NOTIFICATION' },
-    { label: 'Otro', value: 'OTHER' },
   ];
 
   readonly formFieldTypeOptions: FormFieldType[] = ['TEXT', 'NUMBER', 'DROPDOWN', 'CHECKBOX', 'FILE'];
 
   readonly registerDataSchema: FormSchemaField[] = [
-    { fieldName: 'nombre', description: 'Nombre del solicitante', fieldType: 'TEXT', options: [] },
-    { fieldName: 'apellido', description: 'Apellido del solicitante', fieldType: 'TEXT', options: [] },
-    { fieldName: 'direccion', description: 'Direccion principal', fieldType: 'TEXT', options: [] },
-    { fieldName: 'nacionalidad', description: 'Nacionalidad del solicitante', fieldType: 'TEXT', options: [] },
-    { fieldName: 'documento', description: 'Numero de documento', fieldType: 'TEXT', options: [] },
+    { fieldName: 'nombre', description: 'Nombre del solicitante', fieldType: 'TEXT', required: true, options: [] },
+    { fieldName: 'apellido', description: 'Apellido del solicitante', fieldType: 'TEXT', required: true, options: [] },
+    { fieldName: 'direccion', description: 'Direccion principal', fieldType: 'TEXT', required: true, options: [] },
+    { fieldName: 'nacionalidad', description: 'Nacionalidad del solicitante', fieldType: 'TEXT', required: true, options: [] },
+    { fieldName: 'documento', description: 'Numero de documento', fieldType: 'TEXT', required: true, options: [] },
   ];
 
   @Output() readonly propertyUpdated = new EventEmitter<NodePropertyUpdate>();
+  private readonly alerts = inject(AlertsService);
+
+  readonly validationErrors = computed<string[]>(() => this.validateLocalNode());
+  readonly isDirty = computed<boolean>(() => {
+    const baseline = this.baselineNodeData();
+    const current = this.localNodeData();
+    if (!baseline) {
+      return false;
+    }
+
+    const stable = (data: LocalNodeData) => ({
+      id: data.id,
+      type: data.type,
+      label: data.label.trim(),
+      departmentId: data.departmentId.trim(),
+      departmentName: data.departmentName.trim(),
+      actionType: data.actionType,
+      decisionType: data.decisionType,
+      loopCount: data.loopCount ?? null,
+      conditions: [...(data.conditions ?? [])],
+      formSchema: (data.formSchema ?? []).map((f) => ({
+        fieldName: f.fieldName,
+        description: f.description,
+        fieldType: f.fieldType,
+        required: f.required,
+        options: [...(f.options ?? [])],
+      })),
+    });
+
+    return JSON.stringify(stable(baseline)) !== JSON.stringify(stable(current));
+  });
+
+  readonly requiresRiskAck = computed<boolean>(() => {
+    const baseline = this.baselineNodeData();
+    const current = this.localNodeData();
+    const selected = this.selectedNode();
+    if (!baseline || !selected) {
+      return false;
+    }
+
+    // ACTION: changing ActionType can invalidate existing task/mobile renderer expectations.
+    if (current.type === 'ACTION') {
+      const actionTypeChanged = baseline.actionType !== current.actionType;
+      const hadSchemaConfigured = Array.isArray(baseline.formSchema) && baseline.formSchema.length > 0;
+      if (actionTypeChanged && hadSchemaConfigured) {
+        return true;
+      }
+    }
+
+    // DECISION: changing between CONDITIONAL and LOOP changes runtime semantics.
+    if (current.type === 'DECISION') {
+      const decisionTypeChanged = baseline.decisionType !== current.decisionType;
+      if (decisionTypeChanged) {
+        return true;
+      }
+    }
+
+    return false;
+  });
 
   constructor() {
     effect(() => {
       const node = this.selectedNode();
       if (!node) {
         this.localNodeData.set(this.emptyLocalNode());
+        this.baselineNodeData.set(null);
+        this.acknowledgeDestructiveChange.set(false);
         return;
       }
 
       const decisionType = node.decisionType === 'LOOP' ? 'LOOP' : 'CONDITIONAL';
       const conditions = decisionType === 'CONDITIONAL' ? ['SI', 'NO'] : [];
-      this.localNodeData.set({
+      const nextLocal: LocalNodeData = {
         id: node.id,
         type: node.type,
         label: node.label ?? '',
         departmentId: node.departmentId ?? '',
         departmentName: node.departmentName ?? '',
         actionType: this.normalizeActionType(node.actionType),
-        actionName: node.actionName ?? '',
         decisionType,
         loopCount: decisionType === 'LOOP' ? this.normalizeLoopCount(node.loopCount) : null,
         conditions,
         formSchema: this.normalizeFormSchema(node.formSchema),
-      });
+      };
+
+      this.localNodeData.set(nextLocal);
+      this.baselineNodeData.set(nextLocal);
+      this.acknowledgeDestructiveChange.set(false);
 
       this.syncActionModalState();
     });
@@ -364,7 +465,14 @@ export class PropertySidebarComponent {
 
   onActionTypeChanged(value: ActionType): void {
     const nextType = this.normalizeActionType(value);
-    this.localNodeData.update((state) => ({ ...state, actionType: nextType }));
+    this.localNodeData.update((state) => ({
+      ...state,
+      actionType: nextType,
+      // If action type changes, reset schema locally until the admin reconfigures it.
+      // The backend will enforce required defaults for non-FORM types on persist.
+      formSchema: [],
+    }));
+    this.acknowledgeDestructiveChange.set(false);
     this.syncActionModalState();
   }
 
@@ -372,20 +480,21 @@ export class PropertySidebarComponent {
     this.localNodeData.update((state) => ({
       ...state,
       decisionType: nextDecisionType,
-      loopCount: nextDecisionType === 'LOOP' ? (state.loopCount ?? 1) : null,
+      loopCount: nextDecisionType === 'LOOP' ? 1 : null,
       conditions: nextDecisionType === 'CONDITIONAL' ? ['SI', 'NO'] : [],
     }));
+    this.acknowledgeDestructiveChange.set(false);
   }
 
   onLoopCountInput(rawValue: string): void {
     const parsed = Number(rawValue);
     this.localNodeData.update((state) => ({
       ...state,
-      loopCount: Number.isFinite(parsed) ? Math.max(1, Math.trunc(parsed)) : 1,
+      loopCount: Number.isFinite(parsed) ? Math.max(1, Math.min(100, Math.trunc(parsed))) : 1,
     }));
   }
 
-  updateLocal(key: 'label' | 'actionName', value: string): void {
+  updateLocal(key: 'label', value: string): void {
     this.localNodeData.update((state) => ({ ...state, [key]: value }));
   }
 
@@ -403,7 +512,7 @@ export class PropertySidebarComponent {
   }
 
   addFormBuilderField(): void {
-    this.formBuilderFields.update((fields) => [...fields, { fieldName: '', description: '', fieldType: 'TEXT', optionsText: '' }]);
+    this.formBuilderFields.update((fields) => [...fields, { fieldName: '', description: '', fieldType: 'TEXT', required: false, optionsText: '' }]);
   }
 
   removeFormBuilderField(index: number): void {
@@ -427,6 +536,15 @@ export class PropertySidebarComponent {
       }
 
       return next;
+    }));
+  }
+
+  onFormBuilderRequiredChanged(index: number, checked: boolean): void {
+    this.formBuilderFields.update((fields) => fields.map((field, fieldIndex) => {
+      if (fieldIndex !== index) {
+        return field;
+      }
+      return { ...field, required: checked };
     }));
   }
 
@@ -461,23 +579,31 @@ export class PropertySidebarComponent {
         ...state,
         formSchema: this.buildNotificationSchema(),
       }));
-    } else if (actionType === 'OTHER') {
-      this.localNodeData.update((state) => ({
-        ...state,
-        formSchema: this.buildOtherSchema(),
-      }));
     }
 
     this.actionModalOpen.set(false);
   }
 
-  applyChanges(): void {
+  async applyChanges(): Promise<void> {
     const node = this.selectedNode();
     if (!node) {
       return;
     }
 
     const localNode = this.localNodeData();
+    const errors = this.validationErrors();
+    if (errors.length > 0) {
+      await this.alerts.warnMissingData('Faltan datos para aplicar', errors);
+      return;
+    }
+    if (this.requiresRiskAck()) {
+      const confirmed = await this.alerts.confirmImpactChange(
+        'Cambiar el tipo (acción/decisión) puede afectar el avance del flujo.',
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
 
     const payload: NodePropertyUpdate = {
       id: localNode.id,
@@ -485,7 +611,6 @@ export class PropertySidebarComponent {
       departmentName: localNode.type === 'SWIMLANE' ? (localNode.departmentName.trim() || null) : undefined,
       departmentId: localNode.type === 'SWIMLANE' ? (localNode.departmentId.trim() || null) : undefined,
       actionType: localNode.type === 'ACTION' ? localNode.actionType : null,
-      actionName: localNode.type === 'ACTION' ? (localNode.actionName.trim() || null) : null,
       formSchema: localNode.type === 'ACTION' ? this.normalizeFormSchema(localNode.formSchema) : null,
       decisionType: localNode.type === 'DECISION' ? localNode.decisionType : null,
       loopCount: localNode.type === 'DECISION' && localNode.decisionType === 'LOOP'
@@ -497,10 +622,66 @@ export class PropertySidebarComponent {
     };
 
     this.propertyUpdated.emit(payload);
+    this.baselineNodeData.set(localNode);
+    this.acknowledgeDestructiveChange.set(false);
+    this.alerts.toastSuccess('Cambios aplicados');
   }
 
   save(): void {
-    this.applyChanges();
+    void this.applyChanges();
+  }
+
+  // HTML escaping is handled by AlertsService.
+
+  private validateLocalNode(): string[] {
+    const selected = this.selectedNode();
+    if (!selected) {
+      return [];
+    }
+
+    const data = this.localNodeData();
+    const errors: string[] = [];
+
+    if (!data.label || !data.label.trim()) {
+      errors.push('El nombre (label) es obligatorio.');
+    }
+
+    if (data.type === 'ACTION') {
+      if (!data.actionType) {
+        errors.push('El nodo ACTION debe tener un tipo de acción válido.');
+      }
+
+      // FORM must have at least one configured field.
+      if (data.actionType === 'FORM') {
+        if (!Array.isArray(data.formSchema) || data.formSchema.length === 0) {
+          errors.push('FORM requiere al menos 1 campo en el formulario (Configurar acción).');
+        }
+      }
+
+      // NOTIFICATION must declare templateId in schema (even if backend will enforce).
+      if (data.actionType === 'NOTIFICATION') {
+        const hasTemplateId = Array.isArray(data.formSchema)
+          && data.formSchema.some((f) => f?.fieldName === 'templateId');
+        if (!hasTemplateId) {
+          errors.push('NOTIFICATION requiere templateId (Configurar acción).');
+        }
+      }
+    }
+
+    if (data.type === 'DECISION') {
+      if (data.decisionType !== 'CONDITIONAL' && data.decisionType !== 'LOOP') {
+        errors.push('El nodo DECISION debe tener un modo de decisión.');
+      }
+
+      if (data.decisionType === 'LOOP') {
+        const count = this.normalizeLoopCount(data.loopCount);
+        if (!Number.isFinite(count) || count < 1) {
+          errors.push('En modo CICLO, loopCount debe ser un entero >= 1.');
+        }
+      }
+    }
+
+    return errors;
   }
 
   trackByDepartment(_: number, department: Department): string {
@@ -523,7 +704,7 @@ export class PropertySidebarComponent {
     }
 
     if (localNode.actionType === 'UPLOAD_DOCUMENT') {
-      const descriptionField = localNode.formSchema.find((field) => field.fieldName === 'descripcion');
+      const descriptionField = localNode.formSchema.find((field) => field.fieldName === 'archivo');
       const fileTypeField = localNode.formSchema.find((field) => field.fieldName === 'tipoArchivo');
       const multipleField = localNode.formSchema.find((field) => field.fieldName === 'multiple');
       this.uploadDocDescription.set(descriptionField?.description ?? 'Documento requerido para la accion');
@@ -540,25 +721,24 @@ export class PropertySidebarComponent {
     if (localNode.actionType === 'APPROVAL') {
       const instructionField = localNode.formSchema.find((field) => field.fieldName === 'instruccionAprobacion');
       const decisionField = localNode.formSchema.find((field) => field.fieldName === 'decisionAprobacion');
+      const commentField = localNode.formSchema.find((field) => field.fieldName === 'comentarioRechazo');
       this.approvalInstruction.set(instructionField?.description ?? 'Se requiere aprobacion manual');
       this.approvalMode.set(decisionField?.fieldType === 'DROPDOWN' ? 'DROPDOWN' : 'CHECKBOX');
+      this.approvalRequireComment.set(commentField?.required === true);
       return;
     }
 
     if (localNode.actionType === 'NOTIFICATION') {
+      const templateIdField = localNode.formSchema.find((field) => field.fieldName === 'templateId');
       const channelField = localNode.formSchema.find((field) => field.fieldName === 'canal');
       const subjectField = localNode.formSchema.find((field) => field.fieldName === 'asunto');
       const messageField = localNode.formSchema.find((field) => field.fieldName === 'mensaje');
+      const recipientField = localNode.formSchema.find((field) => field.fieldName === 'destinatario');
+      this.notificationTemplateId.set(this.normalizeTemplateIdValue(templateIdField?.description));
       this.notificationChannel.set(channelField?.description ?? 'EMAIL');
       this.notificationSubject.set(subjectField?.description ?? 'Notificacion del flujo');
       this.notificationMessage.set(messageField?.description ?? 'Mensaje de notificacion');
-      return;
-    }
-
-    if (localNode.actionType === 'OTHER') {
-      const firstField = localNode.formSchema[0];
-      this.otherFieldLabel.set(firstField?.fieldName ?? 'datoLibre');
-      this.otherFieldType.set(firstField?.fieldType ?? 'TEXT');
+      this.notificationRecipient.set(recipientField?.description === 'FUNCIONARIO' ? 'FUNCIONARIO' : 'CLIENT');
     }
   }
 
@@ -580,6 +760,7 @@ export class PropertySidebarComponent {
           fieldName,
           description,
           fieldType,
+          required: field.required,
           options,
         } as FormSchemaField;
       })
@@ -591,6 +772,7 @@ export class PropertySidebarComponent {
           fieldName: 'campoGeneral',
           description: 'Campo general',
           fieldType: 'TEXT',
+          required: false,
           options: [],
         },
       ];
@@ -619,18 +801,21 @@ export class PropertySidebarComponent {
         fieldName: 'archivo',
         description,
         fieldType: 'FILE',
+        required: true,
         options: [],
       },
       {
         fieldName: 'tipoArchivo',
         description: fileType,
         fieldType: 'TEXT',
+        required: false,
         options: [],
       },
       {
         fieldName: 'multiple',
         description: String(multiple),
         fieldType: 'CHECKBOX',
+        required: false,
         options: [],
       },
     ];
@@ -639,89 +824,105 @@ export class PropertySidebarComponent {
   private buildApprovalSchema(): FormSchemaField[] {
     const instruction = this.approvalInstruction().trim() || 'Se requiere aprobacion manual';
     const mode = this.approvalMode();
+    const requireComment = this.approvalRequireComment();
 
-    if (mode === 'DROPDOWN') {
-      return [
-        {
-          fieldName: 'instruccionAprobacion',
-          description: instruction,
-          fieldType: 'TEXT',
-          options: [],
-        },
-        {
-          fieldName: 'decisionAprobacion',
-          description: 'Seleccion de decision final',
-          fieldType: 'DROPDOWN',
-          options: ['SI', 'NO'],
-        },
-      ];
-    }
-
-    return [
+    const fields: FormSchemaField[] = [
       {
         fieldName: 'instruccionAprobacion',
         description: instruction,
         fieldType: 'TEXT',
-        options: [],
-      },
-      {
-        fieldName: 'decisionAprobacion',
-        description: 'Confirmacion de aprobacion',
-        fieldType: 'CHECKBOX',
+        required: true,
         options: [],
       },
     ];
+
+    if (mode === 'DROPDOWN') {
+      fields.push({
+        fieldName: 'decisionAprobacion',
+        description: 'Seleccion de decision final',
+        fieldType: 'DROPDOWN',
+        required: true,
+        options: ['SI', 'NO'],
+      });
+    } else {
+      fields.push({
+        fieldName: 'decisionAprobacion',
+        description: 'Confirmacion de aprobacion',
+        fieldType: 'CHECKBOX',
+        required: true,
+        options: [],
+      });
+    }
+
+    if (requireComment) {
+      fields.push({
+        fieldName: 'comentarioRechazo',
+        description: 'Comentario obligatorio para rechazos',
+        fieldType: 'TEXT',
+        required: true,
+        options: [],
+      });
+    }
+
+    return fields;
   }
 
   private buildNotificationSchema(): FormSchemaField[] {
+    const templateId = this.normalizeTemplateIdValue(this.notificationTemplateId());
     const channel = this.notificationChannel().trim() || 'EMAIL';
     const subject = this.notificationSubject().trim() || 'Notificacion del flujo';
     const message = this.notificationMessage().trim() || 'Mensaje de notificacion';
+    const recipient = this.notificationRecipient();
 
     return [
+      {
+        fieldName: 'templateId',
+        description: templateId,
+        fieldType: 'NUMBER',
+        required: true,
+        options: [],
+      },
+      {
+        fieldName: 'destinatario',
+        description: recipient,
+        fieldType: 'TEXT',
+        required: true,
+        options: [],
+      },
       {
         fieldName: 'canal',
         description: channel,
         fieldType: 'TEXT',
+        required: true,
         options: [],
       },
       {
         fieldName: 'asunto',
         description: subject,
         fieldType: 'TEXT',
+        required: true,
         options: [],
       },
       {
         fieldName: 'mensaje',
         description: message,
         fieldType: 'TEXT',
+        required: true,
         options: [],
-      },
-    ];
-  }
-
-  private buildOtherSchema(): FormSchemaField[] {
-    const fieldName = this.otherFieldLabel().trim() || 'datoLibre';
-    const fieldType = this.normalizeFormFieldType(this.otherFieldType());
-    return [
-      {
-        fieldName,
-        description: 'Campo configurable para accion OTHER',
-        fieldType,
-        options: fieldType === 'DROPDOWN' ? ['Opcion 1'] : [],
       },
     ];
   }
 
   private toBuilderFields(formSchema: FormSchemaField[]): FormBuilderItem[] {
     if (!formSchema.length) {
-      return [{ fieldName: '', description: '', fieldType: 'TEXT', optionsText: '' }];
+      return [{ fieldName: '', description: '', fieldType: 'TEXT', required: false, optionsText: '' }];
     }
 
     return formSchema.map((field) => ({
       fieldName: field.fieldName,
       description: field.description,
       fieldType: this.normalizeFormFieldType(field.fieldType),
+      required: field.required ?? false,
       optionsText: this.supportsOptions(this.normalizeFormFieldType(field.fieldType)) ? field.options.join(', ') : '',
     }));
   }
@@ -733,8 +934,7 @@ export class PropertySidebarComponent {
       type: '',
       departmentId: '',
       departmentName: '',
-      actionType: 'OTHER',
-      actionName: '',
+      actionType: 'FORM',
       decisionType: 'CONDITIONAL',
       loopCount: null,
       conditions: ['SI', 'NO'],
@@ -759,11 +959,8 @@ export class PropertySidebarComponent {
     if (normalized === 'NOTIFICATION' || normalized === 'NOTIFICACION') {
       return 'NOTIFICATION';
     }
-    if (normalized === 'OTHER' || normalized === 'OTRO') {
-      return 'OTHER';
-    }
 
-    return 'OTHER';
+    return 'FORM';
   }
 
   private normalizeFormFieldType(value: string | null | undefined): FormFieldType {
@@ -780,7 +977,22 @@ export class PropertySidebarComponent {
       return 1;
     }
 
-    return Math.max(1, Math.trunc(value));
+    return Math.max(1, Math.min(100, Math.trunc(value)));
+  }
+
+  private normalizeTemplateIdValue(value: unknown): string {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(Math.max(1, Math.trunc(value)));
+    }
+
+    if (typeof value === 'string') {
+      const parsed = Number(value.trim());
+      if (Number.isFinite(parsed)) {
+        return String(Math.max(1, Math.trunc(parsed)));
+      }
+    }
+
+    return '1';
   }
 
   private normalizeFormSchema(value: unknown): FormSchemaField[] {
@@ -798,6 +1010,7 @@ export class PropertySidebarComponent {
         const fieldName = typeof candidate['fieldName'] === 'string' ? candidate['fieldName'].trim() : '';
         const description = typeof candidate['description'] === 'string' ? candidate['description'].trim() : '';
         const fieldType = this.normalizeFormFieldType(typeof candidate['fieldType'] === 'string' ? candidate['fieldType'] : null);
+        const required = candidate['required'] === true;
         const options = Array.isArray(candidate['options'])
           ? candidate['options'].filter((option): option is string => typeof option === 'string').map((option) => option.trim()).filter((option) => option.length > 0)
           : [];
@@ -810,6 +1023,7 @@ export class PropertySidebarComponent {
           fieldName,
           description,
           fieldType,
+          required,
           options: this.supportsOptions(fieldType) ? options : [],
         } as FormSchemaField;
       })

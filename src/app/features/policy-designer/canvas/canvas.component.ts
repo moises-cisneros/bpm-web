@@ -144,6 +144,32 @@ export class CanvasComponent implements AfterViewInit {
     this.nextLocalChangeShouldApply = true;
   }
 
+  /**
+   * Fuerza la emisión del snapshot actual (con applyChanges=true) aunque
+   * GoJS no dispare el ModelChangedListener por alguna razón (edge-case crítico UX).
+   */
+  publishCurrentSnapshot(): void {
+    const snapshot = this.getSnapshot();
+    if (!snapshot) {
+      return;
+    }
+
+    snapshot.applyChanges = true;
+    this.zone.run(() => {
+      this.localChange.emit(snapshot);
+    });
+  }
+
+  clearSelection(): void {
+    if (!this.diagram) {
+      return;
+    }
+
+    this.zone.runOutsideAngular(() => {
+      this.diagram?.clearSelection();
+    });
+  }
+
   applyDiagramCommands(commands: DiagramCommand[]): void {
     if (!this.diagram || commands.length === 0) {
       return;
@@ -168,36 +194,56 @@ export class CanvasComponent implements AfterViewInit {
         return;
       }
 
+      const selectedPart = this.diagram?.selection.first();
+      const selectedNodeData = selectedPart instanceof go.Node
+        ? selectedPart.data as Record<string, unknown>
+        : null;
+      const selectedNodeId = selectedNodeData ? this.getNodeId(selectedNodeData as object) : null;
+      const targetNode = selectedNodeId === update.id ? selectedNodeData ?? node : node;
+
       model.startTransaction('update-node-properties');
       if ('label' in update && typeof update.label === 'string') {
-        model.setDataProperty(node, 'label', update.label.trim());
+        model.setDataProperty(targetNode, 'label', update.label.trim());
       }
       if ('departmentName' in update) {
-        model.setDataProperty(node, 'departmentName', update.departmentName ?? null);
+        model.setDataProperty(targetNode, 'departmentName', update.departmentName ?? null);
       }
       if ('departmentId' in update) {
-        model.setDataProperty(node, 'departmentId', update.departmentId ?? null);
+        model.setDataProperty(targetNode, 'departmentId', update.departmentId ?? null);
       }
       if ('actionType' in update) {
-        model.setDataProperty(node, 'actionType', update.actionType ?? null);
-      }
-      if ('actionName' in update) {
-        model.setDataProperty(node, 'actionName', update.actionName ?? null);
+        const nextActionType = this.normalizeActionType(update.actionType);
+        model.setDataProperty(targetNode, 'actionType', nextActionType);
+        // Mark node as configured once admin changes action type.
+        model.setDataProperty(targetNode, 'configStatus', nextActionType ? 'CUSTOM' : 'DEFAULT');
       }
       if ('conditions' in update) {
-        model.setDataProperty(node, 'conditions', Array.isArray(update.conditions) ? update.conditions : null);
+        model.setDataProperty(targetNode, 'conditions', Array.isArray(update.conditions) ? update.conditions : null);
       }
       if ('decisionType' in update) {
-        model.setDataProperty(node, 'decisionType', update.decisionType ?? null);
+        model.setDataProperty(targetNode, 'decisionType', update.decisionType ?? null);
+        // Mark node as configured once admin changes decision semantics.
+        if (update.decisionType) {
+          model.setDataProperty(targetNode, 'configStatus', 'CUSTOM');
+        }
       }
       if ('loopCount' in update) {
         const loopCount = typeof update.loopCount === 'number' && Number.isFinite(update.loopCount)
           ? Math.max(1, Math.trunc(update.loopCount))
           : null;
-        model.setDataProperty(node, 'loopCount', loopCount);
+        model.setDataProperty(targetNode, 'loopCount', loopCount);
+        if (loopCount !== null) {
+          model.setDataProperty(targetNode, 'configStatus', 'CUSTOM');
+        }
       }
       if ('formSchema' in update) {
-        model.setDataProperty(node, 'formSchema', Array.isArray(update.formSchema) ? update.formSchema : []);
+        const normalizedSchema = Array.isArray(update.formSchema)
+          ? this.normalizeFormSchema(update.formSchema)
+          : [];
+        model.setDataProperty(targetNode, 'formSchema', normalizedSchema);
+        if (normalizedSchema.length > 0) {
+          model.setDataProperty(targetNode, 'configStatus', 'CUSTOM');
+        }
       }
       model.commitTransaction('update-node-properties');
     });
@@ -292,7 +338,6 @@ export class CanvasComponent implements AfterViewInit {
         formSchema: [],
         prerequisites: { mode: 'ALL', nodeIds: [] },
         actionType: null,
-        actionName: null,
         conditions: null,
         loc: go.Point.stringify(point),
       });
@@ -336,8 +381,8 @@ export class CanvasComponent implements AfterViewInit {
         height: 52,
         formSchema: [],
         prerequisites: { mode: 'ALL', nodeIds: [] },
-        actionType: type === 'ACTION' ? 'OTHER' : null,
-        actionName: type === 'ACTION' ? 'Nueva acción' : null,
+        actionType: type === 'ACTION' ? 'FORM' : null,
+        configStatus: type === 'ACTION' ? 'DEFAULT' : null,
         conditions: type === 'DECISION' ? ['SI', 'NO'] : null,
         decisionType: type === 'DECISION' ? 'CONDITIONAL' : null,
         loopCount: null,
@@ -406,7 +451,6 @@ export class CanvasComponent implements AfterViewInit {
       departmentId: typeof data['departmentId'] === 'string' ? data['departmentId'] : null,
       parentId: typeof data['parentId'] === 'string' ? data['parentId'] : null,
       actionType: typeof data['actionType'] === 'string' ? data['actionType'] : null,
-      actionName: typeof data['actionName'] === 'string' ? data['actionName'] : '',
       conditions: Array.isArray(data['conditions'])
         ? data['conditions'].filter((entry): entry is string => typeof entry === 'string')
         : [],
@@ -481,9 +525,25 @@ export class CanvasComponent implements AfterViewInit {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private toDiagramNode(node: DiagramNode): any {
-    const isSwimlane = node.category === 'SWIMLANE' || node.type === 'SWIMLANE';
+    const rawCategory = typeof node.category === 'string' ? node.category.trim() : '';
+    const rawType = typeof node.type === 'string' ? node.type.trim() : '';
+    const categoryUpper = rawCategory.toUpperCase();
+    const typeUpper = rawType.toUpperCase();
+    const nodeId = this.getNodeId(node as unknown as object);
+
+    const isPool = nodeId === CanvasComponent.POOL_MASTER_ID
+      || categoryUpper === 'POOL'
+      || typeUpper === 'POOL';
+    const isSwimlane = categoryUpper === 'SWIMLANE'
+      || typeUpper === 'SWIMLANE'
+      || categoryUpper === 'LANE'
+      || typeUpper === 'LANE';
 
     const normalizedCategory = (() => {
+      if (isPool) {
+        return 'Pool';
+      }
+
       if (isSwimlane) {
         return 'Lane';
       }
@@ -514,9 +574,11 @@ export class CanvasComponent implements AfterViewInit {
     const normalizedSize = explicitSize ?? sizeFromDimensions;
     const groupFromNode = typeof node.group === 'string' && node.group.trim() ? node.group : null;
     const groupFromParent = typeof node.parentId === 'string' && node.parentId.trim() ? node.parentId : null;
-    const group: string | undefined = isSwimlane
+    const group: string | undefined = isPool
+      ? undefined
+      : (isSwimlane
       ? CanvasComponent.POOL_MASTER_ID
-      : (groupFromNode ?? groupFromParent ?? undefined);
+      : (groupFromNode ?? groupFromParent ?? undefined));
 
     // text is the label shown in the swimlane header; must be string | undefined (not null).
     const rawText = isSwimlane ? (node.departmentName ?? node.label) : undefined;
@@ -525,7 +587,7 @@ export class CanvasComponent implements AfterViewInit {
     const hydratedNode = {
       ...node,
       category: normalizedCategory,
-      isGroup: isSwimlane,
+      isGroup: isSwimlane || isPool,
       group,
       expanded: isSwimlane,
       text,
@@ -533,10 +595,15 @@ export class CanvasComponent implements AfterViewInit {
         ? (typeof node.departmentName === 'string' && node.departmentName.trim()
           ? node.departmentName
           : (typeof node.label === 'string' && node.label.trim() ? node.label : null))
-        : node.departmentName,
+        : null,
       size: normalizedSize,
       width: numericWidth,
       height: numericHeight,
+      type: isPool ? 'POOL' : node.type,
+      parentId: isSwimlane ? null : node.parentId,
+      label: isPool
+        ? (typeof node.label === 'string' && node.label.trim() ? node.label : 'Pool Master')
+        : node.label,
     };
 
     if (group === undefined) {
@@ -551,7 +618,13 @@ export class CanvasComponent implements AfterViewInit {
     const preserved = this.cloneBackendSafeNode(value);
     const id = this.getNodeId(node) ?? crypto.randomUUID();
     const category = typeof value['category'] === 'string' ? value['category'] : 'ACTION';
-    const isLane = category === 'Lane';
+    const typeRaw = typeof value['type'] === 'string' ? value['type'] : '';
+    const categoryUpper = category.toUpperCase();
+    const typeUpper = typeRaw.toUpperCase();
+    const isLane = categoryUpper === 'LANE'
+      || categoryUpper === 'SWIMLANE'
+      || typeUpper === 'LANE'
+      || typeUpper === 'SWIMLANE';
     const parentFromGroup = typeof value['group'] === 'string' && value['group'] !== CanvasComponent.POOL_MASTER_ID
       ? value['group']
       : null;
@@ -591,8 +664,9 @@ export class CanvasComponent implements AfterViewInit {
       ? value['height']
       : (parsedSize?.height ?? null);
     const size = explicitSize ?? (width !== null && height !== null ? go.Size.stringify(new go.Size(width, height)) : null);
-    const actionType = typeof value['actionType'] === 'string' ? value['actionType'] : null;
-    const actionName = typeof value['actionName'] === 'string' ? value['actionName'] : null;
+    const actionType = type === 'ACTION'
+      ? (this.normalizeActionType(value['actionType']) ?? 'FORM')
+      : null;
     const conditions = Array.isArray(value['conditions'])
       ? value['conditions'].filter((entry): entry is string => typeof entry === 'string')
       : null;
@@ -622,7 +696,6 @@ export class CanvasComponent implements AfterViewInit {
       formSchema,
       prerequisites: (value['prerequisites'] as DiagramNode['prerequisites']) ?? null,
       actionType,
-      actionName,
       conditions,
       decisionType,
       loopCount,
@@ -647,6 +720,7 @@ export class CanvasComponent implements AfterViewInit {
         const fieldType = rawType === 'TEXT' || rawType === 'NUMBER' || rawType === 'DROPDOWN' || rawType === 'CHECKBOX' || rawType === 'FILE'
           ? rawType
           : 'TEXT';
+        const required = candidate['required'] === true;
         const options = Array.isArray(candidate['options'])
           ? candidate['options'].filter((option): option is string => typeof option === 'string').map((option) => option.trim()).filter((option) => option.length > 0)
           : [];
@@ -659,10 +733,36 @@ export class CanvasComponent implements AfterViewInit {
           fieldName,
           description,
           fieldType,
+          required,
           options: fieldType === 'DROPDOWN' ? options : [],
         } as FormSchemaField;
       })
       .filter((entry): entry is FormSchemaField => !!entry);
+  }
+
+  private normalizeActionType(value: unknown): 'FORM' | 'UPLOAD_DOCUMENT' | 'REGISTER_DATA' | 'APPROVAL' | 'NOTIFICATION' | null {
+    if (typeof value !== 'string') {
+      return null;
+    }
+
+    const normalized = value.trim().toUpperCase().replace(/[\s-]+/g, '_');
+    if (normalized === 'FORM' || normalized === 'FORMULARIO') {
+      return 'FORM';
+    }
+    if (normalized === 'UPLOAD_DOCUMENT' || normalized === 'UPLOADDOC' || normalized === 'DOCUMENT' || normalized === 'DOCUMENTO') {
+      return 'UPLOAD_DOCUMENT';
+    }
+    if (normalized === 'REGISTER_DATA' || normalized === 'REGISTER' || normalized === 'REGISTRO_DATOS') {
+      return 'REGISTER_DATA';
+    }
+    if (normalized === 'APPROVAL' || normalized === 'APROBACION') {
+      return 'APPROVAL';
+    }
+    if (normalized === 'NOTIFICATION' || normalized === 'NOTIFICACION') {
+      return 'NOTIFICATION';
+    }
+
+    return null;
   }
 
   private cloneBackendSafeNode(value: Record<string, unknown>): Record<string, unknown> {
@@ -695,8 +795,25 @@ export class CanvasComponent implements AfterViewInit {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private ensurePoolMaster(nodes: any[]): any[] {
-    const exists = nodes.some((node) => this.getNodeId(node) === CanvasComponent.POOL_MASTER_ID);
-    if (exists) {
+    const poolIndex = nodes.findIndex((node) => this.getNodeId(node) === CanvasComponent.POOL_MASTER_ID);
+    if (poolIndex >= 0) {
+      const existing = nodes[poolIndex] as Record<string, unknown>;
+      nodes[poolIndex] = {
+        ...existing,
+        id: CanvasComponent.POOL_MASTER_ID,
+        type: 'POOL',
+        category: 'Pool',
+        departmentName: null,
+        parentId: null,
+        group: null,
+        loc: typeof existing['loc'] === 'string' && String(existing['loc']).trim() ? existing['loc'] : '0 0',
+        label: typeof existing['label'] === 'string' && existing['label'].trim() ? existing['label'] : 'Pool Master',
+        description: null,
+        formSchema: Array.isArray(existing['formSchema']) ? existing['formSchema'] : [],
+        prerequisites: existing['prerequisites'] ?? null,
+        isGroup: true,
+      };
+
       return nodes;
     }
 
@@ -712,6 +829,7 @@ export class CanvasComponent implements AfterViewInit {
         formSchema: [],
         prerequisites: null,
         isGroup: true,
+        loc: '0 0',
       },
       ...nodes,
     ];

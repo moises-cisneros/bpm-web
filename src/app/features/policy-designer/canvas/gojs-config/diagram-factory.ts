@@ -283,6 +283,11 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
     const onSurfaceVariant = token('--on-surface-variant', '#44474f');
     const tertiary = token('--on-tertiary-container', '#b56a00');
     const outline = token('--outline-variant', '#c4c7d0');
+    const laneFill = token('--lane-fill', '#e9f0fc');
+    const laneHeaderFill = token('--lane-header-fill', '#dbe7fb');
+    const laneStroke = token('--lane-stroke', '#6f87a8');
+    const poolFill = token('--pool-fill', '#f4f7ff');
+    const poolStroke = token('--pool-stroke', '#9aa8bf');
 
     const diagram = new go.Diagram(div);
 
@@ -577,6 +582,9 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
       group.movable = true;
       group.copyable = false;
       group.avoidable = false;
+      // Ensure groups render deterministically even when loc is missing/legacy.
+      // Pool/Lane geometry is persisted; when absent we still need a stable origin.
+      group.locationSpot = go.Spot.TopLeft;
       group.minLocation = new go.Point(NaN, -Infinity);
       group.maxLocation = new go.Point(NaN, Infinity);
       group.bindTwoWay('location', 'loc', go.Point.parse, go.Point.stringify);
@@ -629,24 +637,27 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
             }
           },
         })
-        .bind(new go.Binding('desiredSize', 'size', parseSizeSafe).makeTwoWay(stringifySizeSafe))
         .add(
           new go.Panel('Horizontal', {
             name: 'HEADER',
             angle: 0,
             alignment: go.Spot.Left,
+            background: laneHeaderFill,
           })
             .add(
-              new go.Panel('Horizontal')
+              new go.Panel('Horizontal', {
+                margin: new go.Margin(4, 8),
+              })
                 .add(
                   new go.Shape('Diamond', {
                     width: 8,
                     height: 8,
                     fill: surfaceLowest,
+                    margin: new go.Margin(0, 4, 0, 0),
                   }),
                   new go.TextBlock({
                     font: '600 13px Inter, sans-serif',
-                    margin: new go.Margin(2, 0, 0, 0),
+                    margin: new go.Margin(0, 0, 0, 2),
                     stroke: onSurface,
                   }).bind('text', 'departmentName'),
                 ),
@@ -655,22 +666,22 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
             .add(
               new go.Shape('Rectangle', {
                 name: 'SHAPE',
-                fill: 'rgba(150, 170, 190, 0.06)',
-                stroke: outline,
-                strokeWidth: 1.6,
+                fill: laneFill,
+                stroke: laneStroke,
+                strokeWidth: 1.8,
                 minSize: new go.Size(MINLENGTH, MINBREADTH),
                 cursor: 'default',
               })
-                .bind(new go.Binding(
-                  'width',
-                  'width',
-                  (value: unknown): number => Math.max(MINLENGTH, toFinite(value, MINLENGTH)),
-                ).makeTwoWay((value: unknown): number => Math.max(MINLENGTH, toFinite(value, MINLENGTH))))
-                .bind(new go.Binding(
-                  'height',
-                  'height',
-                  (value: unknown): number => Math.max(MINBREADTH, toFinite(value, MINBREADTH)),
-                ).makeTwoWay((value: unknown): number => Math.max(MINBREADTH, toFinite(value, MINBREADTH)))),
+                // desiredSize binding on the Shape (not the Group) is what GoJS
+                // actually honours inside Panel('Auto'). The width/height bindings
+                // were silently ignored because Auto sizes from content outward.
+                .bind(
+                  new go.Binding(
+                    'desiredSize',
+                    'size',
+                    (value: unknown): go.Size => parseSizeSafe(value),
+                  ).makeTwoWay((size: go.Size): string => stringifySizeSafe(size)),
+                ),
               new go.Placeholder({
                 padding: 12,
                 alignment: go.Spot.TopLeft,
@@ -715,8 +726,9 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
         })
         .add(
           new go.Shape({
-            fill: 'rgba(0,0,0,0)',
-            stroke: null,
+            fill: poolFill,
+            stroke: poolStroke,
+            strokeWidth: 1.2,
           }),
           new go.Placeholder(),
         ),

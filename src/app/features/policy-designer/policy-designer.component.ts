@@ -220,6 +220,13 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   onNodePropertyUpdated(update: NodePropertyUpdate): void {
     this.canvas?.requestApplyChangesOnNextLocalChange();
     this.canvas?.updateNodeProperties(update);
+    // Force immediate propagation to STOMP subscribers even if GoJS doesn't emit a ModelChanged event.
+    this.canvas?.publishCurrentSnapshot();
+    this.sync.flushPendingChanges(this.policyId());
+    // UX: close the property panel by clearing selection and show feedback.
+    this.canvas?.clearSelection();
+    this.successToast.set('Cambios aplicados y sincronizados en tiempo real.');
+    setTimeout(() => this.successToast.set(null), 2000);
 
     const current = this.selectedNode();
     if (current && current.id === update.id) {
@@ -229,7 +236,6 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
         departmentName: update.departmentName ?? current.departmentName,
         departmentId: update.departmentId ?? current.departmentId,
         actionType: update.actionType ?? current.actionType,
-        actionName: update.actionName ?? current.actionName,
         conditions: Array.isArray(update.conditions) ? update.conditions : current.conditions,
         decisionType: update.decisionType ?? current.decisionType,
         loopCount: typeof update.loopCount === 'number' ? update.loopCount : current.loopCount,

@@ -7,6 +7,7 @@ export interface FormSchemaField {
   fieldName: string;
   description: string;
   fieldType: FormFieldType;
+  required: boolean;
   options: string[];
 }
 
@@ -25,7 +26,6 @@ export interface SelectedNodeInfo {
   departmentId: string | null;
   parentId: string | null;
   actionType: string | null;
-  actionName: string;
   conditions: string[];
   decisionType: DecisionType | null;
   loopCount: number | null;
@@ -38,7 +38,6 @@ export interface NodePropertyUpdate {
   departmentName?: string | null;
   departmentId?: string | null;
   actionType?: string | null;
-  actionName?: string | null;
   conditions?: string[] | null;
   decisionType?: DecisionType | null;
   loopCount?: number | null;

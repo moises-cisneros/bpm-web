@@ -30,7 +30,6 @@ export interface DiagramNode {
   formSchema: unknown[];
   prerequisites: DiagramPrerequisites | null;
   actionType?: string | null;
-  actionName?: string | null;
   decisionType?: 'CONDITIONAL' | 'LOOP' | null;
   loopCount?: number | null;
   conditions?: string[] | null;
