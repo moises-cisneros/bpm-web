@@ -51,22 +51,37 @@ interface FormBuilderItem {
 
           <label class="field" *ngIf="showSwimlaneDepartmentField()">
             <span>Departamento</span>
-            <select [value]="localNodeData().departmentId" (change)="onDepartmentChanged($any($event.target).value)">
-              <option value="">Sin departamento</option>
-              <option *ngFor="let department of departments(); trackBy: trackByDepartment" [value]="department.id">
-                {{ department.name }}
-              </option>
+            <select (change)="onDepartmentChanged($any($event.target).value)">
+              <option value="" [selected]="localNodeData().departmentId === ''">Sin departamento</option>
+              <option
+                *ngFor="let department of departments(); trackBy: trackByDepartment"
+                [value]="department.id"
+                [selected]="localNodeData().departmentId === department.id"
+              >{{ department.name }}</option>
             </select>
           </label>
 
-          <label class="field" *ngIf="showActionFields()">
-            <span>Tipo de accion</span>
-            <select [value]="localNodeData().actionType" (change)="onActionTypeChanged($any($event.target).value)">
-              <option *ngFor="let option of actionTypeOptions" [value]="option.value">{{ option.label }}</option>
-            </select>
-          </label>
+          <div class="action-type-block" *ngIf="showActionFields()">
+            <label class="field">
+              <span>Tipo de accion</span>
+              <select (change)="onActionTypeChanged($any($event.target).value)">
+                <option
+                  *ngFor="let option of actionTypeOptions"
+                  [value]="option.value"
+                  [selected]="localNodeData().actionType === option.value"
+                >{{ option.label }}</option>
+              </select>
+            </label>
 
-          <button type="button" class="ghost" *ngIf="showActionFields()" (click)="openActionConfigModal()">Configurar accion</button>
+            <div class="action-status-row">
+              <span class="config-badge" [class.configured]="localNodeData().formSchema.length > 0">
+                {{ localNodeData().formSchema.length > 0 ? '✓ Configurado (' + localNodeData().formSchema.length + ' campos)' : '⚠ Sin configurar' }}
+              </span>
+              <button type="button" class="ghost" (click)="openActionConfigModal()">
+                {{ localNodeData().formSchema.length > 0 ? 'Editar configuracion' : 'Configurar ahora' }}
+              </button>
+            </div>
+          </div>
 
           <div class="decision" *ngIf="showDecisionFields()">
             <span class="section-title">Modo de decision</span>
@@ -128,9 +143,9 @@ interface FormBuilderItem {
 
     <section class="action-modal" *ngIf="actionModalOpen()" role="dialog" aria-modal="true">
       <h3>Configurador de accion</h3>
-      <p class="caption">Tipo actual: {{ localNodeData().actionType }}</p>
+      <p class="caption">Tipo actual: <strong>{{ actionTypeLabel(currentModalActionType()) }}</strong></p>
 
-      <div class="modal-content" *ngIf="localNodeData().actionType === 'FORM'">
+      <div class="modal-content" *ngIf="currentModalActionType() === 'FORM'">
         <div class="conditions-head">
           <span>Campos del formulario</span>
           <button type="button" class="ghost" (click)="addFormBuilderField()">Agregar campo</button>
@@ -139,8 +154,12 @@ interface FormBuilderItem {
         <div class="condition-row builder" *ngFor="let field of formBuilderFields(); let i = index; trackBy: trackByIndex">
           <input [value]="field.fieldName" (input)="onFormBuilderChanged(i, 'fieldName', $any($event.target).value)" placeholder="Nombre del campo" />
           <input [value]="field.description" (input)="onFormBuilderChanged(i, 'description', $any($event.target).value)" placeholder="Descripcion" />
-          <select [value]="field.fieldType" (change)="onFormBuilderChanged(i, 'fieldType', $any($event.target).value)">
-            <option *ngFor="let option of formFieldTypeOptions" [value]="option">{{ option }}</option>
+          <select (change)="onFormBuilderChanged(i, 'fieldType', $any($event.target).value)">
+            <option
+              *ngFor="let option of formFieldTypeOptions"
+              [value]="option"
+              [selected]="field.fieldType === option"
+            >{{ option }}</option>
           </select>
           <label class="checkbox-row compact">
             <input type="checkbox" [checked]="field.required" (change)="onFormBuilderRequiredChanged(i, $any($event.target).checked)" />
@@ -156,7 +175,7 @@ interface FormBuilderItem {
         </div>
       </div>
 
-      <div class="modal-content" *ngIf="localNodeData().actionType === 'UPLOAD_DOCUMENT'">
+      <div class="modal-content" *ngIf="currentModalActionType() === 'UPLOAD_DOCUMENT'">
         <label class="field">
           <span>Descripcion</span>
           <input [value]="uploadDocDescription()" (input)="uploadDocDescription.set($any($event.target).value)" />
@@ -173,7 +192,7 @@ interface FormBuilderItem {
         </label>
       </div>
 
-      <div class="modal-content" *ngIf="localNodeData().actionType === 'REGISTER_DATA'">
+      <div class="modal-content" *ngIf="currentModalActionType() === 'REGISTER_DATA'">
         <p class="hint">Este esquema es inmutable por contrato para REGISTER_DATA. Los campos maestros se inyectan automaticamente.</p>
         <ul class="schema-preview">
           <li *ngFor="let field of registerDataSchema; trackBy: trackByFieldName">
@@ -182,7 +201,7 @@ interface FormBuilderItem {
         </ul>
       </div>
 
-      <div class="modal-content" *ngIf="localNodeData().actionType === 'APPROVAL'">
+      <div class="modal-content" *ngIf="currentModalActionType() === 'APPROVAL'">
         <label class="field">
           <span>Instruccion</span>
           <input [value]="approvalInstruction()" (input)="approvalInstruction.set($any($event.target).value)" placeholder="Ej. Aprobado por supervisor" />
@@ -190,9 +209,9 @@ interface FormBuilderItem {
 
         <label class="field">
           <span>Modo de aprobacion</span>
-          <select [value]="approvalMode()" (change)="approvalMode.set($any($event.target).value)">
-            <option value="CHECKBOX">Checkbox</option>
-            <option value="DROPDOWN">Dropdown SI/NO</option>
+          <select (change)="approvalMode.set($any($event.target).value)">
+            <option value="CHECKBOX" [selected]="approvalMode() === 'CHECKBOX'">Checkbox</option>
+            <option value="DROPDOWN" [selected]="approvalMode() === 'DROPDOWN'">Dropdown SI/NO</option>
           </select>
         </label>
 
@@ -202,7 +221,7 @@ interface FormBuilderItem {
         </label>
       </div>
 
-      <div class="modal-content" *ngIf="localNodeData().actionType === 'NOTIFICATION'">
+      <div class="modal-content" *ngIf="currentModalActionType() === 'NOTIFICATION'">
         <label class="field">
           <span>Template ID</span>
           <input
@@ -216,18 +235,18 @@ interface FormBuilderItem {
 
         <label class="field">
           <span>Destinatario</span>
-          <select [value]="notificationRecipient()" (change)="notificationRecipient.set($any($event.target).value)">
-            <option value="CLIENT">Cliente</option>
-            <option value="FUNCIONARIO">Funcionario</option>
+          <select (change)="notificationRecipient.set($any($event.target).value)">
+            <option value="CLIENT" [selected]="notificationRecipient() === 'CLIENT'">Cliente</option>
+            <option value="FUNCIONARIO" [selected]="notificationRecipient() === 'FUNCIONARIO'">Funcionario</option>
           </select>
         </label>
 
         <label class="field">
           <span>Canal</span>
-          <select [value]="notificationChannel()" (change)="notificationChannel.set($any($event.target).value)">
-            <option value="EMAIL">Email</option>
-            <option value="PUSH">Push</option>
-            <option value="SMS">SMS</option>
+          <select (change)="notificationChannel.set($any($event.target).value)">
+            <option value="EMAIL" [selected]="notificationChannel() === 'EMAIL'">Email</option>
+            <option value="PUSH" [selected]="notificationChannel() === 'PUSH'">Push</option>
+            <option value="SMS" [selected]="notificationChannel() === 'SMS'">SMS</option>
           </select>
         </label>
 
@@ -277,6 +296,11 @@ interface FormBuilderItem {
       .radio-row, .checkbox-row { display: flex; align-items: center; gap: 8px; color: var(--on-surface); }
       .checkbox-row.compact { gap: 4px; font-size: 0.82rem; }
 
+      .action-type-block { display: flex; flex-direction: column; gap: 8px; }
+      .action-status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .config-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; background: color-mix(in srgb, var(--error) 12%, var(--surface-container-high)); color: var(--error); transition: background 200ms, color 200ms; }
+      .config-badge.configured { background: color-mix(in srgb, #0c8f5b 12%, var(--surface-container-high)); color: #0c8f5b; }
+
       .modal-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--on-surface) 32%, transparent); z-index: 12; }
       .action-modal {
         position: fixed;
@@ -312,6 +336,10 @@ export class PropertySidebarComponent {
   readonly departments = input<Department[]>([]);
 
   readonly actionModalOpen = signal(false);
+  /** Fuente de verdad explícita del tipo que el modal está configurando.
+   *  Se setea al abrir el modal para desacoplar el render del modal
+   *  del ciclo de actualización de localNodeData. */
+  readonly currentModalActionType = signal<ActionType>('FORM');
   readonly localNodeData = signal<LocalNodeData>(this.emptyLocalNode());
   private readonly baselineNodeData = signal<LocalNodeData | null>(null);
   // Kept as state but UX is handled via SweetAlert2 confirmations.
@@ -438,7 +466,9 @@ export class PropertySidebarComponent {
       this.baselineNodeData.set(nextLocal);
       this.acknowledgeDestructiveChange.set(false);
 
-      this.syncActionModalState();
+      // Pass data as params — do NOT read localNodeData() inside the effect
+      // to avoid creating a circular signal dependency that freezes the page.
+      this.syncActionModalState(nextLocal.actionType, nextLocal.formSchema);
     });
   }
 
@@ -468,12 +498,13 @@ export class PropertySidebarComponent {
     this.localNodeData.update((state) => ({
       ...state,
       actionType: nextType,
-      // If action type changes, reset schema locally until the admin reconfigures it.
-      // The backend will enforce required defaults for non-FORM types on persist.
+      // Resetear el schema al cambiar tipo: el usuario debe reconfigurar el nuevo tipo.
       formSchema: [],
     }));
     this.acknowledgeDestructiveChange.set(false);
-    this.syncActionModalState();
+    this.currentModalActionType.set(nextType);
+    this.syncActionModalState(nextType, []);
+    this.actionModalOpen.set(true);
   }
 
   onDecisionTypeChanged(nextDecisionType: DecisionType): void {
@@ -503,12 +534,18 @@ export class PropertySidebarComponent {
       return;
     }
 
-    this.syncActionModalState();
+    const local = this.localNodeData();
+    this.currentModalActionType.set(local.actionType);
+    this.syncActionModalState(local.actionType, local.formSchema);
     this.actionModalOpen.set(true);
   }
 
   closeActionConfigModal(): void {
     this.actionModalOpen.set(false);
+  }
+
+  actionTypeLabel(type: ActionType): string {
+    return this.actionTypeOptions.find((o) => o.value === type)?.label ?? type;
   }
 
   addFormBuilderField(): void {
@@ -553,35 +590,23 @@ export class PropertySidebarComponent {
   }
 
   applyActionConfig(): void {
-    const actionType = this.localNodeData().actionType;
+    // Build schema from current modal signals for the active type.
+    const actionType = this.currentModalActionType();
     if (actionType === 'FORM') {
-      this.localNodeData.update((state) => ({
-        ...state,
-        formSchema: this.buildFormSchemaFromBuilder(),
-      }));
+      this.localNodeData.update((state) => ({ ...state, actionType, formSchema: this.buildFormSchemaFromBuilder() }));
     } else if (actionType === 'UPLOAD_DOCUMENT') {
-      this.localNodeData.update((state) => ({
-        ...state,
-        formSchema: this.buildUploadDocumentSchema(),
-      }));
+      this.localNodeData.update((state) => ({ ...state, actionType, formSchema: this.buildUploadDocumentSchema() }));
     } else if (actionType === 'REGISTER_DATA') {
-      this.localNodeData.update((state) => ({
-        ...state,
-        formSchema: [...this.registerDataSchema],
-      }));
+      this.localNodeData.update((state) => ({ ...state, actionType, formSchema: [...this.registerDataSchema] }));
     } else if (actionType === 'APPROVAL') {
-      this.localNodeData.update((state) => ({
-        ...state,
-        formSchema: this.buildApprovalSchema(),
-      }));
+      this.localNodeData.update((state) => ({ ...state, actionType, formSchema: this.buildApprovalSchema() }));
     } else if (actionType === 'NOTIFICATION') {
-      this.localNodeData.update((state) => ({
-        ...state,
-        formSchema: this.buildNotificationSchema(),
-      }));
+      this.localNodeData.update((state) => ({ ...state, actionType, formSchema: this.buildNotificationSchema() }));
     }
 
     this.actionModalOpen.set(false);
+    // Propagate immediately to canvas and WebSocket — no extra click needed.
+    void this.applyChanges();
   }
 
   async applyChanges(): Promise<void> {
@@ -696,49 +721,72 @@ export class PropertySidebarComponent {
     return field.fieldName;
   }
 
-  private syncActionModalState(): void {
-    const localNode = this.localNodeData();
-    if (localNode.actionType === 'FORM') {
-      this.formBuilderFields.set(this.toBuilderFields(localNode.formSchema));
+  /**
+   * Populates modal-specific signals from the provided actionType + formSchema.
+   * Receives data as PARAMETERS to avoid reading localNodeData() inside a reactive
+   * context (effect), which would create a circular signal dependency and freeze the page.
+   */
+  private syncActionModalState(actionType: ActionType, formSchema: FormSchemaField[]): void {
+    // 1. Reset ALL type-specific signals to defaults first.
+    this.formBuilderFields.set([{ fieldName: '', description: '', fieldType: 'TEXT', required: false, optionsText: '' }]);
+    this.uploadDocDescription.set('Documento requerido para la accion');
+    this.uploadDocFileType.set('PDF');
+    this.uploadDocMultiple.set(false);
+    this.approvalInstruction.set('Se requiere aprobacion manual');
+    this.approvalMode.set('CHECKBOX');
+    this.approvalRequireComment.set(false);
+    this.notificationRecipient.set('CLIENT');
+    this.notificationTemplateId.set('1');
+    this.notificationChannel.set('EMAIL');
+    this.notificationSubject.set('Notificacion del flujo');
+    this.notificationMessage.set('Mensaje de notificacion');
+
+    // 2. Populate signals for the active type from saved formSchema (if any).
+    if (actionType === 'FORM') {
+      this.formBuilderFields.set(this.toBuilderFields(formSchema));
       return;
     }
 
-    if (localNode.actionType === 'UPLOAD_DOCUMENT') {
-      const descriptionField = localNode.formSchema.find((field) => field.fieldName === 'archivo');
-      const fileTypeField = localNode.formSchema.find((field) => field.fieldName === 'tipoArchivo');
-      const multipleField = localNode.formSchema.find((field) => field.fieldName === 'multiple');
-      this.uploadDocDescription.set(descriptionField?.description ?? 'Documento requerido para la accion');
-      this.uploadDocFileType.set(fileTypeField?.description ?? 'PDF');
-      this.uploadDocMultiple.set((multipleField?.description ?? '').toLowerCase() === 'true');
+    if (actionType === 'UPLOAD_DOCUMENT') {
+      const descField = formSchema.find((f) => f.fieldName === 'archivo');
+      const typeField = formSchema.find((f) => f.fieldName === 'tipoArchivo');
+      const multiField = formSchema.find((f) => f.fieldName === 'multiple');
+      if (descField) this.uploadDocDescription.set(descField.description);
+      if (typeField) this.uploadDocFileType.set(typeField.description);
+      if (multiField) this.uploadDocMultiple.set(multiField.description.toLowerCase() === 'true');
       return;
     }
 
-    if (localNode.actionType === 'REGISTER_DATA') {
-      this.localNodeData.update((state) => ({ ...state, formSchema: [...this.registerDataSchema] }));
+    if (actionType === 'REGISTER_DATA') {
+      // Schema is fixed — pre-populate localNodeData so the badge shows "configured".
+      // Use a microtask to avoid writing to localNodeData inside a reactive context.
+      Promise.resolve().then(() => {
+        this.localNodeData.update((state) => ({ ...state, formSchema: [...this.registerDataSchema] }));
+      });
       return;
     }
 
-    if (localNode.actionType === 'APPROVAL') {
-      const instructionField = localNode.formSchema.find((field) => field.fieldName === 'instruccionAprobacion');
-      const decisionField = localNode.formSchema.find((field) => field.fieldName === 'decisionAprobacion');
-      const commentField = localNode.formSchema.find((field) => field.fieldName === 'comentarioRechazo');
-      this.approvalInstruction.set(instructionField?.description ?? 'Se requiere aprobacion manual');
-      this.approvalMode.set(decisionField?.fieldType === 'DROPDOWN' ? 'DROPDOWN' : 'CHECKBOX');
-      this.approvalRequireComment.set(commentField?.required === true);
+    if (actionType === 'APPROVAL') {
+      const instrField = formSchema.find((f) => f.fieldName === 'instruccionAprobacion');
+      const modeField  = formSchema.find((f) => f.fieldName === 'decisionAprobacion');
+      const commField  = formSchema.find((f) => f.fieldName === 'comentarioRechazo');
+      if (instrField) this.approvalInstruction.set(instrField.description);
+      if (modeField)  this.approvalMode.set(modeField.fieldType === 'DROPDOWN' ? 'DROPDOWN' : 'CHECKBOX');
+      if (commField)  this.approvalRequireComment.set(commField.required === true);
       return;
     }
 
-    if (localNode.actionType === 'NOTIFICATION') {
-      const templateIdField = localNode.formSchema.find((field) => field.fieldName === 'templateId');
-      const channelField = localNode.formSchema.find((field) => field.fieldName === 'canal');
-      const subjectField = localNode.formSchema.find((field) => field.fieldName === 'asunto');
-      const messageField = localNode.formSchema.find((field) => field.fieldName === 'mensaje');
-      const recipientField = localNode.formSchema.find((field) => field.fieldName === 'destinatario');
-      this.notificationTemplateId.set(this.normalizeTemplateIdValue(templateIdField?.description));
-      this.notificationChannel.set(channelField?.description ?? 'EMAIL');
-      this.notificationSubject.set(subjectField?.description ?? 'Notificacion del flujo');
-      this.notificationMessage.set(messageField?.description ?? 'Mensaje de notificacion');
-      this.notificationRecipient.set(recipientField?.description === 'FUNCIONARIO' ? 'FUNCIONARIO' : 'CLIENT');
+    if (actionType === 'NOTIFICATION') {
+      const tmplField = formSchema.find((f) => f.fieldName === 'templateId');
+      const chanField = formSchema.find((f) => f.fieldName === 'canal');
+      const subjField = formSchema.find((f) => f.fieldName === 'asunto');
+      const msgField  = formSchema.find((f) => f.fieldName === 'mensaje');
+      const rcptField = formSchema.find((f) => f.fieldName === 'destinatario');
+      if (tmplField) this.notificationTemplateId.set(this.normalizeTemplateIdValue(tmplField.description));
+      if (chanField) this.notificationChannel.set(chanField.description);
+      if (subjField) this.notificationSubject.set(subjField.description);
+      if (msgField)  this.notificationMessage.set(msgField.description);
+      if (rcptField) this.notificationRecipient.set(rcptField.description === 'FUNCIONARIO' ? 'FUNCIONARIO' : 'CLIENT');
     }
   }
 
