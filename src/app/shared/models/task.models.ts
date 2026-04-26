@@ -8,15 +8,15 @@ export interface ApiErrorResponse {
   fields?: Record<string, string>;
 }
 
-export interface AvailableTask {
+export interface TaskSummaryResponse {
   instanceId: string;
   taskId: string;
-  nodeId: string;
-  departmentId: string;
-  clientName: string;
   policyName: string;
-  status: 'AVAILABLE' | string;
-  availableAt: string | null;
+  actionDescription: string;
+  status: 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETED' | string;
+  deadline: string | null;
+  overdue: boolean;
+  departmentId: string;
 }
 
 export interface ClaimTaskResponse {

@@ -93,7 +93,6 @@ export class StompService {
       // Resetear backoff al conectar exitosamente.
       this.reconnectAttempts = 0;
       this.rxStomp.configure({ reconnectDelay: this.reconnectBaseMs });
-      this.tasks.warmupAvailableTasks().subscribe();
     });
     this.isActivated = true;
   }

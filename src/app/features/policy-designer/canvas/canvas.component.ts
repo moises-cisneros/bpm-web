@@ -584,10 +584,23 @@ export class CanvasComponent implements AfterViewInit {
     }
 
     const model = this.diagram.model as go.GraphLinksModel;
+    const allNodesRaw = model.nodeDataArray as unknown as object[];
+
+    const nodes = allNodesRaw
+      .filter((node) => this.getNodeId(node) !== CanvasComponent.POOL_MASTER_ID)
+      .map((node) => this.toBackendNode(node));
+
+    for (const node of nodes) {
+      if (node.type === 'ACTION' && !node.departmentId && node.parentId) {
+        const parent = allNodesRaw.find(n => this.getNodeId(n as object) === node.parentId) as Record<string, unknown> | undefined;
+        if (parent && typeof parent['departmentId'] === 'string' && parent['departmentId'].trim()) {
+          node.departmentId = parent['departmentId'];
+        }
+      }
+    }
+
     return {
-      nodes: (model.nodeDataArray as unknown as object[])
-        .filter((node) => this.getNodeId(node) !== CanvasComponent.POOL_MASTER_ID)
-        .map((node) => this.toBackendNode(node)),
+      nodes,
       edges: (model.linkDataArray as unknown as object[])
         .map((edge) => this.toBackendEdge(edge)),
       applyChanges: false,
