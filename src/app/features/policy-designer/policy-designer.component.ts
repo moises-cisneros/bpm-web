@@ -249,6 +249,16 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   async publishPolicy(): Promise<void> {
+    // 1. Limpiar nodos inválidos del modelo GoJS antes de publicar.
+    //    Si se eliminaron artefactos, forzar un flush al backend para que el estado
+    //    persistido en MongoDB sea coherente antes de la validación de publicación.
+    if (this.canvas?.sanitizeDiagramBeforePublish()) {
+      this.canvas.publishCurrentSnapshot();
+      // Pequeña pausa para que el flush STOMP llegue al backend antes de /publish.
+      await new Promise<void>((resolve) => setTimeout(resolve, 800));
+    }
+
+    // 2. Publicar política (validación completa en backend).
     await this.actions.publishPolicy(this.policyId(), {
       isReadOnly: () => this.bootstrap.isReadOnly(),
       setReadOnly: (v) => {
@@ -257,6 +267,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
       },
     });
   }
+
 
   async onAiPrompt(prompt: string): Promise<void> {
     if (!this.canvas) {

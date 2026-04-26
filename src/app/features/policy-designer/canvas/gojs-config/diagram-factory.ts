@@ -239,6 +239,30 @@ class PoolLayout extends go.GridLayout {
   }
 }
 
+/**
+ * CommandHandler personalizado que bloquea operaciones de borrado peligrosas:
+ * - Links que salen de nodos DECISION (solo deben modificarse desde el panel de propiedades).
+ * Los nodos START y END ya se protegen con `deletable: false` en su template.
+ */
+class BpmCommandHandler extends go.CommandHandler {
+  override canDeleteSelection(): boolean {
+    const diagram = this.diagram;
+    if (!diagram) return false;
+
+    // Bloquear si cualquier link seleccionado sale de un nodo DECISION.
+    const hasProtectedLink = diagram.selection.any((part) => {
+      if (!(part instanceof go.Link)) return false;
+      const fromNode = part.fromNode;
+      if (!fromNode) return false;
+      const data = fromNode.data as Record<string, unknown>;
+      return typeof data['type'] === 'string' && data['type'] === 'DECISION';
+    });
+
+    if (hasProtectedLink) return false;
+    return super.canDeleteSelection();
+  }
+}
+
 export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
   return zone.runOutsideAngular(() => {
     const parseSizeSafe = (value: unknown): go.Size => {
@@ -319,6 +343,14 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
       return node.findLinksOutOf().count;
     };
 
+    const countIncomingLinks = (node: go.Node | null): number => {
+      if (!node) {
+        return 0;
+      }
+
+      return node.findLinksInto().count;
+    };
+
     const validateCycleLink = (fromNode: go.Node, toNode: go.Node): boolean => {
       if (fromNode === toNode) {
         const data = fromNode.data as Record<string, unknown>;
@@ -344,17 +376,36 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
         return false;
       }
 
-      const fromType = getNodeType(fromNode);
-      const outgoing = countOutgoingLinks(fromNode);
-
       if (!validateCycleLink(fromNode, toNode)) {
         return false;
       }
 
+      const fromType = getNodeType(fromNode);
+      const toType   = getNodeType(toNode);
+      const outgoing = countOutgoingLinks(fromNode);
+      const toIncoming = countIncomingLinks(toNode);
+
+      // START nunca puede ser destino de ningún link.
+      if (toType === 'START') {
+        return false;
+      }
+
+      // END nunca puede ser origen de ningún link.
+      if (fromType === 'END') {
+        return false;
+      }
+
+      // ACTION: solo permite 1 salida (múltiples entradas son válidas).
       if (fromType === 'ACTION') {
         return outgoing < 1;
       }
 
+      // START: solo 1 salida, 0 entradas (ya bloqueado arriba como destino).
+      if (fromType === 'START') {
+        return outgoing < 1;
+      }
+
+      // DECISION: CONDITIONAL limita a 2 salidas; LOOP sin límite en este validador.
       if (fromType === 'DECISION') {
         const decisionType = getDecisionType(fromNode);
         if (decisionType === 'CONDITIONAL') {
@@ -370,6 +421,7 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
 
       return true;
     };
+
 
     const updateLinkingFeedback = (
       realNode: go.Node | null,
@@ -439,6 +491,7 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
     diagram.toolManager.draggingTool.isGridSnapEnabled = true;
     diagram.toolManager.resizingTool = new LaneResizingTool();
     diagram.layout = new PoolLayout();
+    diagram.commandHandler = new BpmCommandHandler();
     diagram.toolManager.linkingTool.linkValidation = linkValidation;
     diagram.toolManager.relinkingTool.linkValidation = linkValidation;
     diagram.toolManager.linkingTool.portTargeted = updateLinkingFeedback;
@@ -807,7 +860,7 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
         );
     };
 
-    const createTerminatorTemplate = (config: { fromLinkable: boolean; toLinkable: boolean }): go.Node => {
+    const createTerminatorTemplate = (config: { fromLinkable: boolean; toLinkable: boolean; deletable?: boolean }): go.Node => {
       const makePort = (id: string, spot: go.Spot): go.Shape => {
         return new go.Shape('Circle', {
           portId: id,
@@ -829,6 +882,7 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
         cursor: 'pointer',
         fromLinkable: false,
         toLinkable: false,
+        deletable: config.deletable !== false, // false solo si se pasa explícitamente false
         dragComputation: stayInGroup,
       })
         .bindTwoWay('location', 'loc', go.Point.parse, go.Point.stringify)
@@ -860,8 +914,9 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
     diagram.nodeTemplateMap.add('ACTION', createNodeTemplate('RoundedRectangle', { fromLinkable: true, toLinkable: true }));
     diagram.nodeTemplateMap.add('DECISION', createNodeTemplate('Diamond', { fromLinkable: true, toLinkable: true, desiredSize: new go.Size(110, 84) }));
     diagram.nodeTemplateMap.add('PARALLEL', createNodeTemplate('Rectangle', { fromLinkable: true, toLinkable: true }));
-    diagram.nodeTemplateMap.add('START', createTerminatorTemplate({ fromLinkable: true, toLinkable: false }));
-    diagram.nodeTemplateMap.add('END', createTerminatorTemplate({ fromLinkable: false, toLinkable: true }));
+    // START y END son nodos de ciclo de vida del diagrama: nunca deben poder borrarse.
+    diagram.nodeTemplateMap.add('START', createTerminatorTemplate({ fromLinkable: true, toLinkable: false, deletable: false }));
+    diagram.nodeTemplateMap.add('END', createTerminatorTemplate({ fromLinkable: false, toLinkable: true, deletable: false }));
 
     diagram.linkTemplate = new go.Link({
       routing: go.Routing.AvoidsNodes,

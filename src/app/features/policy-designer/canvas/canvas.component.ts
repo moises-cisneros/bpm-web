@@ -104,6 +104,26 @@ export class CanvasComponent implements AfterViewInit {
           this.selectedNodeChange.emit(nodeInfo);
         });
       });
+
+      // Listener dedicado para borrado con teclado (Delete / Suprimir).
+      // GoJS emite 'SelectionDeleted' DESPUÉS de que la transacción de borrado se confirma.
+      // Forzamos applyChanges=true para que el backend persista la eliminación inmediatamente,
+      // sin esperar la siguiente acción manual del usuario.
+      this.diagram?.addDiagramListener('SelectionDeleted', () => {
+        if (this.sync.isInitializing || this.isApplyingRemoteChange) {
+          return;
+        }
+
+        const snapshot = this.getSnapshot();
+        if (!snapshot) {
+          return;
+        }
+
+        snapshot.applyChanges = true;
+        this.zone.run(() => {
+          this.localChange.emit(snapshot);
+        });
+      });
     });
 
     if (this.pendingExternalPayload) {
@@ -158,6 +178,67 @@ export class CanvasComponent implements AfterViewInit {
     this.zone.run(() => {
       this.localChange.emit(snapshot);
     });
+  }
+
+  /**
+   * Elimina del modelo GoJS nodos inválidos antes de publicar:
+   *   - Nodos sin id.
+   *   - Nodos que tienen group=null y NO son Pool/Swimlane estructurales (nodos huérfanos).
+   *
+   * Garantiza que el JSON enviado al backend sea coherente con la jerarquía de swimlanes,
+   * evitando errores de validación por artefactos de GoJS que nunca debieron persistirse.
+   *
+   * @returns true si se eliminó al menos un nodo inválido (el caller debe forzar un flush).
+   */
+  sanitizeDiagramBeforePublish(): boolean {
+    if (!this.diagram) {
+      return false;
+    }
+
+    const model = this.diagram.model as go.GraphLinksModel;
+    const orphans: object[] = [];
+
+    for (const nodeData of model.nodeDataArray) {
+      const data = nodeData as Record<string, unknown>;
+      const id = String(data['id'] ?? data['key'] ?? '').trim();
+
+      if (!id) {
+        orphans.push(nodeData as object);
+        continue;
+      }
+
+      const category = typeof data['category'] === 'string' ? data['category'].toUpperCase() : '';
+      const type     = typeof data['type'] === 'string' ? data['type'].toUpperCase() : '';
+      const isStructural = ['POOL', 'LANE', 'SWIMLANE'].includes(category)
+        || ['POOL', 'LANE', 'SWIMLANE'].includes(type)
+        || id === 'PoolMaster';
+
+      if (!isStructural) {
+        const group    = data['group'];
+        const parentId = data['parentId'];
+        const hasGroup =
+          (typeof group === 'string' && group.trim().length > 0) ||
+          (typeof parentId === 'string' && parentId.trim().length > 0);
+
+        if (!hasGroup) {
+          orphans.push(nodeData as object);
+        }
+      }
+    }
+
+    if (orphans.length === 0) {
+      return false;
+    }
+
+    this.zone.runOutsideAngular(() => {
+      model.startTransaction('sanitize-orphan-nodes');
+      for (const orphan of orphans) {
+        model.removeNodeData(orphan);
+      }
+      model.commitTransaction('sanitize-orphan-nodes');
+    });
+
+    return true;
   }
 
   clearSelection(): void {
