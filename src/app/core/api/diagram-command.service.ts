@@ -65,7 +65,7 @@ export class DiagramCommandService {
       id: nodeId,
       type: command.nodeType,
       category: command.nodeType,
-      departmentName: command.departmentName,
+      departmentId: command.departmentId,
       parentId: command.parentId ?? null,
       label: command.label,
       formSchema: [],
@@ -162,7 +162,7 @@ export class DiagramCommandService {
   private isAddNodeCommand(command: DiagramCommand): command is AddNodeCommand {
     return typeof (command as AddNodeCommand).nodeType === 'string'
       && typeof (command as AddNodeCommand).label === 'string'
-      && typeof (command as AddNodeCommand).departmentName === 'string';
+      && typeof (command as AddNodeCommand).departmentId === 'string';
   }
 
   private isAddEdgeCommand(command: DiagramCommand): command is AddEdgeCommand {

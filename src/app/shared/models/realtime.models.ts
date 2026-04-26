@@ -1,7 +1,7 @@
 export interface TicketNotification {
   taskId: string;
   nodeId: string;
-  departmentName: string;
+  departmentId: string;
   availableAt: string;
 }
 
@@ -17,7 +17,6 @@ export interface DiagramNode {
   id: string;
   type: DiagramNodeType;
   category: DiagramNodeCategory;
-  departmentName: string | null;
   departmentId?: string | null;
   parentId: string | null;
   group: string | null;

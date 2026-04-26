@@ -13,7 +13,7 @@ export interface FormSchemaField {
 
 export interface PaletteDragPayload {
   kind: 'department' | 'uml';
-  departmentName?: string;
+  departmentId?: string;
   umlType?: UmlElementType;
 }
 
@@ -22,7 +22,6 @@ export interface SelectedNodeInfo {
   type: string;
   category?: string | null;
   label: string;
-  departmentName: string;
   departmentId: string | null;
   parentId: string | null;
   actionType: string | null;
@@ -35,7 +34,6 @@ export interface SelectedNodeInfo {
 export interface NodePropertyUpdate {
   id: string;
   label?: string;
-  departmentName?: string | null;
   departmentId?: string | null;
   actionType?: string | null;
   conditions?: string[] | null;

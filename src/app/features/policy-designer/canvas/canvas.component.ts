@@ -286,9 +286,6 @@ export class CanvasComponent implements AfterViewInit {
       if ('label' in update && typeof update.label === 'string') {
         model.setDataProperty(targetNode, 'label', update.label.trim());
       }
-      if ('departmentName' in update) {
-        model.setDataProperty(targetNode, 'departmentName', update.departmentName ?? null);
-      }
       if ('departmentId' in update) {
         model.setDataProperty(targetNode, 'departmentId', update.departmentId ?? null);
       }
@@ -368,8 +365,8 @@ export class CanvasComponent implements AfterViewInit {
       return;
     }
 
-    if (payload.kind === 'department' && payload.departmentName) {
-      this.createSwimlane(payload.departmentName, docPoint);
+    if (payload.kind === 'department' && payload.departmentId) {
+      this.createSwimlane(payload.departmentId, docPoint);
       return;
     }
 
@@ -388,7 +385,7 @@ export class CanvasComponent implements AfterViewInit {
     return this.diagram.transformViewToDoc(viewPoint);
   }
 
-  private createSwimlane(departmentName: string, point: go.Point): void {
+  private createSwimlane(departmentId: string, point: go.Point): void {
     if (!this.diagram) {
       return;
     }
@@ -408,10 +405,9 @@ export class CanvasComponent implements AfterViewInit {
         isGroup: true,
         group: CanvasComponent.POOL_MASTER_ID,
         expanded: true,
-        label: departmentName,
+        label: departmentId,
         description: null,
-        departmentName,
-        departmentId: null,
+        departmentId,
         parentId: null,
         size: '280 120',
         width: 280,
@@ -437,7 +433,8 @@ export class CanvasComponent implements AfterViewInit {
     }
 
     const laneId = lane?.id ?? null;
-    const departmentName = lane?.departmentName ?? 'General';
+    // Inherit departmentId from the swimlane for workflow routing.
+    const departmentId = lane?.departmentId ?? null;
 
     this.zone.runOutsideAngular(() => {
       const model = this.diagram?.model as go.GraphLinksModel;
@@ -453,8 +450,7 @@ export class CanvasComponent implements AfterViewInit {
         category: type,
         label: this.defaultLabel(type),
         description: null,
-        departmentName,
-        departmentId: null,
+        departmentId,
         parentId: laneId,
         group: laneId,
         size: '120 52',
@@ -473,7 +469,7 @@ export class CanvasComponent implements AfterViewInit {
     });
   }
 
-  private findLaneAtPoint(point: go.Point): { id: string; departmentName: string } | null {
+  private findLaneAtPoint(point: go.Point): { id: string; departmentId: string | null; label: string } | null {
     if (!this.diagram) {
       return null;
     }
@@ -491,13 +487,14 @@ export class CanvasComponent implements AfterViewInit {
 
     const groupData = group.data as Record<string, unknown>;
     const id = this.getNodeId(groupData as object);
-    const departmentName = typeof groupData['departmentName'] === 'string' ? groupData['departmentName'] : '';
+    const departmentId = typeof groupData['departmentId'] === 'string' ? groupData['departmentId'] : null;
+    const label = typeof groupData['label'] === 'string' ? groupData['label'] : '';
 
-    if (!id || !departmentName) {
+    if (!id) {
       return null;
     }
 
-    return { id, departmentName };
+    return { id, departmentId, label };
   }
 
   private defaultLabel(type: UmlElementType): string {
@@ -528,7 +525,6 @@ export class CanvasComponent implements AfterViewInit {
       type: typeof data['type'] === 'string' ? data['type'] : 'UNKNOWN',
       category: typeof data['category'] === 'string' ? data['category'] : null,
       label: typeof data['label'] === 'string' ? data['label'] : '',
-      departmentName: typeof data['departmentName'] === 'string' ? data['departmentName'] : '',
       departmentId: typeof data['departmentId'] === 'string' ? data['departmentId'] : null,
       parentId: typeof data['parentId'] === 'string' ? data['parentId'] : null,
       actionType: typeof data['actionType'] === 'string' ? data['actionType'] : null,
@@ -662,7 +658,7 @@ export class CanvasComponent implements AfterViewInit {
       : (groupFromNode ?? groupFromParent ?? undefined));
 
     // text is the label shown in the swimlane header; must be string | undefined (not null).
-    const rawText = isSwimlane ? (node.departmentName ?? node.label) : undefined;
+    const rawText = isSwimlane ? node.label : undefined;
     const text: string | undefined = rawText ?? undefined;
 
     const hydratedNode = {
@@ -672,11 +668,6 @@ export class CanvasComponent implements AfterViewInit {
       group,
       expanded: isSwimlane,
       text,
-      departmentName: isSwimlane
-        ? (typeof node.departmentName === 'string' && node.departmentName.trim()
-          ? node.departmentName
-          : (typeof node.label === 'string' && node.label.trim() ? node.label : null))
-        : null,
       size: normalizedSize,
       width: numericWidth,
       height: numericHeight,
@@ -764,7 +755,6 @@ export class CanvasComponent implements AfterViewInit {
       id,
       type,
       category: normalizedCategory,
-      departmentName: typeof value['departmentName'] === 'string' ? value['departmentName'] : null,
       departmentId: typeof value['departmentId'] === 'string' ? value['departmentId'] : null,
       parentId,
       group,
@@ -884,7 +874,6 @@ export class CanvasComponent implements AfterViewInit {
         id: CanvasComponent.POOL_MASTER_ID,
         type: 'POOL',
         category: 'Pool',
-        departmentName: null,
         parentId: null,
         group: null,
         loc: typeof existing['loc'] === 'string' && String(existing['loc']).trim() ? existing['loc'] : '0 0',
@@ -903,7 +892,6 @@ export class CanvasComponent implements AfterViewInit {
         id: CanvasComponent.POOL_MASTER_ID,
         type: 'POOL',
         category: 'Pool',
-        departmentName: null,
         parentId: null,
         label: 'Pool Master',
         description: null,

@@ -29,7 +29,7 @@ interface UmlPaletteEntry {
             class="item"
             draggable="true"
             *ngFor="let department of departments(); trackBy: trackByDepartment"
-            (dragstart)="onDragDepartment($event, department.name)"
+            (dragstart)="onDragDepartment($event, department.id)"
             [attr.title]="department.name"
           >
             <span class="icon" aria-hidden="true">D</span>
@@ -91,10 +91,10 @@ export class PaletteSidebarComponent {
     return department.id;
   }
 
-  onDragDepartment(event: DragEvent, departmentName: string): void {
+  onDragDepartment(event: DragEvent, departmentId: string): void {
     this.setPayload(event, {
       kind: 'department',
-      departmentName,
+      departmentId,
     });
   }
 

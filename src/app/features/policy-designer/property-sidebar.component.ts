@@ -11,7 +11,6 @@ interface LocalNodeData {
   label: string;
   type: string;
   departmentId: string;
-  departmentName: string;
   actionType: ActionType;
   decisionType: DecisionType;
   loopCount: number | null;
@@ -392,7 +391,6 @@ export class PropertySidebarComponent {
       type: data.type,
       label: data.label.trim(),
       departmentId: data.departmentId.trim(),
-      departmentName: data.departmentName.trim(),
       actionType: data.actionType,
       decisionType: data.decisionType,
       loopCount: data.loopCount ?? null,
@@ -454,7 +452,6 @@ export class PropertySidebarComponent {
         type: node.type,
         label: node.label ?? '',
         departmentId: node.departmentId ?? '',
-        departmentName: node.departmentName ?? '',
         actionType: this.normalizeActionType(node.actionType),
         decisionType,
         loopCount: decisionType === 'LOOP' ? this.normalizeLoopCount(node.loopCount) : null,
@@ -489,7 +486,7 @@ export class PropertySidebarComponent {
     this.localNodeData.update((state) => ({
       ...state,
       departmentId: nextDepartmentId,
-      departmentName: selected?.name ?? '',
+      label: selected?.name ?? state.label,
     }));
   }
 
@@ -633,7 +630,7 @@ export class PropertySidebarComponent {
     const payload: NodePropertyUpdate = {
       id: localNode.id,
       label: localNode.label.trim(),
-      departmentName: localNode.type === 'SWIMLANE' ? (localNode.departmentName.trim() || null) : undefined,
+      // Solo enviar departmentId al backend — el nombre es solo visual en el frontend.
       departmentId: localNode.type === 'SWIMLANE' ? (localNode.departmentId.trim() || null) : undefined,
       actionType: localNode.type === 'ACTION' ? localNode.actionType : null,
       formSchema: localNode.type === 'ACTION' ? this.normalizeFormSchema(localNode.formSchema) : null,
@@ -981,7 +978,6 @@ export class PropertySidebarComponent {
       label: '',
       type: '',
       departmentId: '',
-      departmentName: '',
       actionType: 'FORM',
       decisionType: 'CONDITIONAL',
       loopCount: null,

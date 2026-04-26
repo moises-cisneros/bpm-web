@@ -20,7 +20,7 @@ export interface AddNodeCommand extends DiagramCommandBase {
   nodeId?: string;
   nodeType: 'ACTION' | 'DECISION' | 'START' | 'END' | string;
   label: string;
-  departmentName: string;
+  departmentId: string;
   parentId?: string | null;
   afterNodeId?: string;
   position?: string;

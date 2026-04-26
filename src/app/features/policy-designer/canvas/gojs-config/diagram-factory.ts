@@ -712,7 +712,7 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
                     font: '600 13px Inter, sans-serif',
                     margin: new go.Margin(0, 0, 0, 2),
                     stroke: onSurface,
-                  }).bind('text', 'departmentName'),
+                  }).bind('text', 'label'),
                 ),
             ),
           new go.Panel('Auto')

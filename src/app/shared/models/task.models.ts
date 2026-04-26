@@ -12,7 +12,7 @@ export interface AvailableTask {
   instanceId: string;
   taskId: string;
   nodeId: string;
-  departmentName: string;
+  departmentId: string;
   clientName: string;
   policyName: string;
   status: 'AVAILABLE' | string;
@@ -23,7 +23,7 @@ export interface ClaimTaskResponse {
   instanceId: string;
   taskId: string;
   assigneeId: string;
-  departmentName: string;
+  departmentId: string;
   status: 'IN_PROGRESS' | string;
   message: string;
 }

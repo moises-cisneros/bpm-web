@@ -223,7 +223,6 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
       this.selectedNode.set({
         ...current,
         label: update.label ?? current.label,
-        departmentName: update.departmentName ?? current.departmentName,
         departmentId: update.departmentId ?? current.departmentId,
         actionType: update.actionType ?? current.actionType,
         conditions: Array.isArray(update.conditions) ? update.conditions : current.conditions,
