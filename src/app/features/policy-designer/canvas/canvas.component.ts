@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import * as go from 'gojs';
 import { initDiagram } from './gojs-config/diagram-factory';
 import type { DiagramUpdatePayload, DiagramNode, DiagramEdge } from '../../../shared/models/realtime.models';
+import type { Department } from '../../../shared/models/department.models';
 import { DiagramCommandService } from '../../../core/api/diagram-command.service';
 import { DiagramSyncService } from '../../../core/stomp/diagram-sync.service';
 import type { DiagramCommand } from '../../../shared/models/diagram-command.models';
@@ -45,6 +46,7 @@ export class CanvasComponent implements AfterViewInit {
   private diagramInitialized = false;
   private canBoot = false;
   private pendingExternalPayload: DiagramUpdatePayload | null = null;
+  private departmentsById: Record<string, string> = {};
 
   @Input() set readOnly(value: boolean) {
     this.isReadOnly = value;
@@ -56,6 +58,16 @@ export class CanvasComponent implements AfterViewInit {
   @Input() set bootReady(value: boolean) {
     this.canBoot = value;
     this.tryInitDiagram();
+  }
+
+  @Input() set departments(value: Department[]) {
+    this.departmentsById = value.reduce<Record<string, string>>((acc, department) => {
+      if (department.id && department.name) {
+        acc[department.id] = department.name;
+      }
+      return acc;
+    }, {});
+    this.updateDepartmentCatalog();
   }
 
   @Output() readonly localChange = new EventEmitter<DiagramUpdatePayload>();
@@ -78,6 +90,7 @@ export class CanvasComponent implements AfterViewInit {
     this.diagram = initDiagram(this.zone, this.hostRef.nativeElement);
     this.diagramInitialized = true;
     this.diagram.isReadOnly = this.isReadOnly;
+    this.updateDepartmentCatalog();
 
     this.zone.runOutsideAngular(() => {
       this.diagram?.addModelChangedListener((event) => {
@@ -131,6 +144,26 @@ export class CanvasComponent implements AfterViewInit {
       this.pendingExternalPayload = null;
       this.applyExternalChanges(pending);
     }
+  }
+
+  private updateDepartmentCatalog(): void {
+    if (!this.diagram) {
+      return;
+    }
+    this.zone.runOutsideAngular(() => {
+      const model = this.diagram?.model as go.GraphLinksModel;
+      if (!model) {
+        return;
+      }
+      this.diagram?.model.commit((m) => {
+        const modelData = (m.modelData ?? {}) as Record<string, unknown>;
+        if (!m.modelData) {
+          m.modelData = modelData;
+        }
+        m.set(modelData, 'departmentCatalog', this.departmentsById);
+      }, 'update-labels');
+      this.diagram?.updateAllTargetBindings();
+    });
   }
 
   applyExternalChanges(payload: DiagramUpdatePayload): void {
@@ -400,6 +433,7 @@ export class CanvasComponent implements AfterViewInit {
         return;
       }
 
+      const laneLabel = this.departmentsById[departmentId] ?? departmentId;
       model.startTransaction('add-swimlane');
       model.addNodeData({
         id: crypto.randomUUID(),
@@ -409,7 +443,7 @@ export class CanvasComponent implements AfterViewInit {
         isGroup: true,
         group: CanvasComponent.POOL_MASTER_ID,
         expanded: true,
-        label: departmentId,
+        label: laneLabel,
         description: null,
         departmentId,
         parentId: null,
@@ -492,7 +526,8 @@ export class CanvasComponent implements AfterViewInit {
     const groupData = group.data as Record<string, unknown>;
     const id = this.getNodeId(groupData as object);
     const departmentId = typeof groupData['departmentId'] === 'string' ? groupData['departmentId'] : null;
-    const label = typeof groupData['label'] === 'string' ? groupData['label'] : '';
+    const rawLabel = typeof groupData['label'] === 'string' ? groupData['label'] : '';
+    const label = departmentId ? (this.departmentsById[departmentId] ?? rawLabel) : rawLabel;
 
     if (!id) {
       return null;

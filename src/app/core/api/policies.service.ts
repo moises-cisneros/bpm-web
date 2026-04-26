@@ -18,6 +18,7 @@ import type {
   ReassignTaskRequest,
   ReassignTaskResponse,
 } from '../../shared/models/sla.models';
+import type { DepartmentStatus } from '../../shared/models/dashboard.models';
 
 @Injectable({ providedIn: 'root' })
 export class PoliciesService {
@@ -49,7 +50,9 @@ export class PoliciesService {
   }
 
   publishPolicy(policyId: string, payload: PolicyPublishRequest): Observable<unknown> {
-    return this.api.post<unknown>(`/api/v1/policies/${policyId}/publish`, payload);
+    return this.api.post<unknown>(`/api/v1/policies/${policyId}/publish`, payload, {
+      headers: this.buildAuthHeaders(),
+    });
   }
 
   getAdminTasksKpi(): Observable<AdminTaskKpi[]> {
@@ -58,6 +61,10 @@ export class PoliciesService {
 
   reassignTask(taskId: string, payload: ReassignTaskRequest): Observable<ReassignTaskResponse> {
     return this.api.post<ReassignTaskResponse>(`/api/v1/tasks/${taskId}/reassign`, payload);
+  }
+
+  getDepartmentsStatus(): Observable<DepartmentStatus[]> {
+    return this.api.get<DepartmentStatus[]>('/api/v1/dashboard/departments-status');
   }
 
   getDraftPolicyDiagram(policyId: string): Observable<DiagramUpdatePayload> {

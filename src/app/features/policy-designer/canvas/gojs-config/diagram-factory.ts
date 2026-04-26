@@ -712,7 +712,19 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
                     font: '600 13px Inter, sans-serif',
                     margin: new go.Margin(0, 0, 0, 2),
                     stroke: onSurface,
-                  }).bind('text', 'label'),
+                  }).bind(
+                    new go.Binding('text', '', (_: unknown, obj: go.GraphObject): string => {
+                      const data = obj.part?.data as Record<string, unknown> | undefined;
+                      const departmentId = typeof data?.['departmentId'] === 'string' ? data['departmentId'] : null;
+                      const fallback = typeof data?.['label'] === 'string' ? data['label'] : '';
+                      const modelData = obj.part?.diagram?.model?.modelData as Record<string, unknown> | undefined;
+                      const catalog = modelData?.['departmentCatalog'] as Record<string, string> | undefined;
+                      if (departmentId && catalog && typeof catalog[departmentId] === 'string' && catalog[departmentId].trim().length > 0) {
+                        return catalog[departmentId];
+                      }
+                      return fallback;
+                    }),
+                  ),
                 ),
             ),
           new go.Panel('Auto')

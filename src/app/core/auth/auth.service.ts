@@ -4,6 +4,7 @@ import { tap } from 'rxjs/operators';
 import type { Observable } from 'rxjs';
 import type { LoginRequest, LoginResponse } from '../../shared/models/auth.models';
 import { ApiService } from '../api/api.service';
+import { TasksService } from '../api/tasks.service';
 
 export interface AuthUser {
   email: string;
@@ -18,6 +19,7 @@ export class AuthService {
   private readonly sessionStorageKey = 'auth_session';
 
   private readonly api = inject(ApiService);
+  private readonly tasks = inject(TasksService);
   private readonly isBrowser: boolean;
 
   // Token persistido en localStorage y expuesto como Signal
@@ -39,6 +41,7 @@ export class AuthService {
         this.setSession(res);
         this.setToken(res.token);
         this.setUser({ email: res.email, role: res.role, fullName: res.fullName });
+        this.tasks.warmupAvailableTasks().subscribe();
       }),
     );
   }

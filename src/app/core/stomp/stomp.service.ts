@@ -6,13 +6,28 @@ import SockJS from 'sockjs-client';
 import { EMPTY, type Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
+import { TasksService } from '../api/tasks.service';
 
 @Injectable({ providedIn: 'root' })
 export class StompService {
   private readonly auth = inject(AuthService);
+  private readonly tasks = inject(TasksService);
   private readonly isBrowser: boolean;
   private readonly rxStomp = new RxStomp();
   private isActivated = false;
+
+  /** Backoff exponencial: duplica el delay hasta el máximo en cada reconexion fallida. */
+  private reconnectAttempts = 0;
+  private readonly reconnectBaseMs = 5_000;
+  private readonly reconnectMaxMs = 120_000;
+
+  private get reconnectDelayMs(): number {
+    // 5s, 10s, 20s, 40s, 80s, 120s (cap)
+    return Math.min(
+      this.reconnectBaseMs * Math.pow(2, this.reconnectAttempts),
+      this.reconnectMaxMs,
+    );
+  }
 
   constructor(@Inject(PLATFORM_ID) private platformId: Object) {
     this.isBrowser = isPlatformBrowser(this.platformId);
@@ -59,11 +74,27 @@ export class StompService {
       },
       heartbeatIncoming: 0,
       heartbeatOutgoing: 20000,
-      reconnectDelay: 5000,
+      // Backoff exponencial: el delay se actualiza en beforeConnect antes de cada intento.
+      // RxStomp lee reconnectDelay en cada ciclo de reconexion, por lo que reasignarlo
+      // via reconfigure() no es necesario: usamos beforeConnect para mutar el config.
+      reconnectDelay: this.reconnectDelayMs,
+      beforeConnect: () => {
+        // Incrementar contador ANTES del intento; se resetea en connected$.
+        this.reconnectAttempts++;
+        // Mutar el delay para el proximo ciclo de reconexion.
+        this.rxStomp.configure({ reconnectDelay: this.reconnectDelayMs });
+        return Promise.resolve();
+      },
     };
 
     this.rxStomp.configure(config);
     this.rxStomp.activate();
+    this.rxStomp.connected$.subscribe(() => {
+      // Resetear backoff al conectar exitosamente.
+      this.reconnectAttempts = 0;
+      this.rxStomp.configure({ reconnectDelay: this.reconnectBaseMs });
+      this.tasks.warmupAvailableTasks().subscribe();
+    });
     this.isActivated = true;
   }
 
@@ -92,5 +123,7 @@ export class StompService {
 
     this.rxStomp.deactivate();
     this.isActivated = false;
+    // Resetear backoff para que la proxima sesion empiece desde el delay base.
+    this.reconnectAttempts = 0;
   }
 }

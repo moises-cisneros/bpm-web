@@ -80,7 +80,12 @@ export class DesignerActionsService {
     this.publishInvalidNodeIds.set([]);
     try {
       await firstValueFrom(this.policiesService.publishPolicy(policyId, payload));
+      // Marca el editor como solo lectura
       callbacks.setReadOnly(true);
+      // CRÍTICO: desconectar el WebSocket de edición inmediatamente tras el 200 OK.
+      // Cualquier evento residual de GoJS (ModelChanged) enviaría un update STOMP
+      // que el backend rechazaría con PolicyNotEditableException para políticas PUBLISHED.
+      this.sync.disconnect();
       this.showToast('Política publicada correctamente. El editor quedó en modo solo lectura.', 3500);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 400) {
