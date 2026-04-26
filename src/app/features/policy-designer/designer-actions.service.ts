@@ -6,6 +6,7 @@ import { DiagramSyncService } from '../../core/stomp/diagram-sync.service';
 import { DiagramCommandService } from '../../core/api/diagram-command.service';
 import type { DiagramUpdatePayload } from '../../shared/models/realtime.models';
 import type { NodePropertyUpdate } from '../../shared/models/designer.models';
+import type { PolicyPublishRequest } from '../../shared/models/sla.models';
 
 /**
  * Maneja operaciones de mutación del designer:
@@ -67,6 +68,7 @@ export class DesignerActionsService {
 
   async publishPolicy(
     policyId: string,
+    payload: PolicyPublishRequest,
     callbacks: { isReadOnly(): boolean; setReadOnly(v: boolean): void },
   ): Promise<void> {
     if (this.publishing() || callbacks.isReadOnly()) {
@@ -77,7 +79,7 @@ export class DesignerActionsService {
     this.publishErrors.set([]);
     this.publishInvalidNodeIds.set([]);
     try {
-      await firstValueFrom(this.policiesService.publishPolicy(policyId));
+      await firstValueFrom(this.policiesService.publishPolicy(policyId, payload));
       callbacks.setReadOnly(true);
       this.showToast('Política publicada correctamente. El editor quedó en modo solo lectura.', 3500);
     } catch (error) {

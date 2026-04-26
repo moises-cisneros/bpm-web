@@ -24,6 +24,13 @@ import { DesignerBootstrapService } from './designer-bootstrap.service';
 import { DesignerActionsService } from './designer-actions.service';
 import type { DiagramUpdatePayload } from '../../shared/models/realtime.models';
 import type { NodePropertyUpdate, SelectedNodeInfo } from '../../shared/models/designer.models';
+import type { PolicyPublishRequest } from '../../shared/models/sla.models';
+
+interface SlaActionRow {
+  nodeId: string;
+  label: string;
+  minutes: number;
+}
 
 @Component({
   standalone: true,
@@ -93,6 +100,38 @@ import type { NodePropertyUpdate, SelectedNodeInfo } from '../../shared/models/d
 
       <section class="toast" *ngIf="actions.successToast()">{{ actions.successToast() }}</section>
 
+      <div class="errors-backdrop" *ngIf="publishModalOpen()" (click)="closePublishModal()"></div>
+      <section class="publish-errors" *ngIf="publishModalOpen()" role="dialog" aria-modal="true">
+        <h2>Configurar SLAs antes de publicar</h2>
+        <p>Define fecha global y tiempo estimado por nodo de acción.</p>
+
+        <label class="modal-field">
+          <span>Fecha límite global (UTC)</span>
+          <input
+            type="datetime-local"
+            [value]="publishExpiresAtInput()"
+            (input)="publishExpiresAtInput.set($any($event.target).value)"
+          />
+        </label>
+
+        <div class="sla-grid">
+          <div class="sla-row" *ngFor="let row of publishSlaRows(); trackBy: trackBySlaRow">
+            <div class="sla-meta">
+              <strong>{{ row.label || 'Acción sin nombre' }}</strong>
+              <small>{{ row.nodeId }}</small>
+            </div>
+            <input
+              type="number"
+              min="1"
+              [value]="row.minutes"
+              (input)="onSlaMinutesChanged(row.nodeId, $any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <button type="button" class="publish" (click)="confirmPublishWithSla()">Publicar ahora</button>
+      </section>
+
       <div class="errors-backdrop" *ngIf="actions.publishErrors().length > 0" (click)="actions.closePublishErrors()"></div>
       <section class="publish-errors" *ngIf="actions.publishErrors().length > 0" role="dialog" aria-modal="true">
         <h2>Errores de validación del grafo</h2>
@@ -145,6 +184,9 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
 
   readonly policyId = signal(this.route.snapshot.params['id'] ?? '');
   readonly selectedNode = signal<SelectedNodeInfo | null>(null);
+  readonly publishModalOpen = signal(false);
+  readonly publishExpiresAtInput = signal('');
+  readonly publishSlaRows = signal<SlaActionRow[]>([]);
 
   private viewReady = false;
 
@@ -248,23 +290,76 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   async publishPolicy(): Promise<void> {
-    // 1. Limpiar nodos inválidos del modelo GoJS antes de publicar.
-    //    Si se eliminaron artefactos, forzar un flush al backend para que el estado
-    //    persistido en MongoDB sea coherente antes de la validación de publicación.
+    const snapshot = this.canvas?.getCurrentSnapshot();
+    if (!snapshot) {
+      return;
+    }
+
+    const actionRows = snapshot.nodes
+      .filter((node) => String(node.type).toUpperCase() === 'ACTION')
+      .map((node) => ({
+        nodeId: node.id,
+        label: typeof node.label === 'string' ? node.label : '',
+        minutes: 60,
+      }));
+
+    if (actionRows.length === 0) {
+      this.actions.publishErrors.set(['No hay nodos ACTION para configurar SLA.']);
+      return;
+    }
+
+    this.publishSlaRows.set(actionRows);
+    this.publishExpiresAtInput.set(this.toLocalDateInput(new Date(Date.now() + 24 * 60 * 60 * 1000)));
+    this.publishModalOpen.set(true);
+  }
+
+  closePublishModal(): void {
+    this.publishModalOpen.set(false);
+  }
+
+  onSlaMinutesChanged(nodeId: string, raw: string): void {
+    const parsed = Number(raw);
+    const safe = Number.isFinite(parsed) ? Math.max(1, Math.trunc(parsed)) : 1;
+    this.publishSlaRows.update((rows) =>
+      rows.map((row) => (row.nodeId === nodeId ? { ...row, minutes: safe } : row)));
+  }
+
+  async confirmPublishWithSla(): Promise<void> {
+    const expiresInput = this.publishExpiresAtInput().trim();
+    if (!expiresInput) {
+      this.actions.publishErrors.set(['Debes definir una fecha límite global.']);
+      return;
+    }
+
+    const expiresDate = new Date(expiresInput);
+    if (Number.isNaN(expiresDate.getTime())) {
+      this.actions.publishErrors.set(['La fecha límite global no es válida.']);
+      return;
+    }
+
     if (this.canvas?.sanitizeDiagramBeforePublish()) {
       this.canvas.publishCurrentSnapshot();
-      // Pequeña pausa para que el flush STOMP llegue al backend antes de /publish.
       await new Promise<void>((resolve) => setTimeout(resolve, 800));
     }
 
-    // 2. Publicar política (validación completa en backend).
-    await this.actions.publishPolicy(this.policyId(), {
+    const slaConfiguration: Record<string, number> = {};
+    for (const row of this.publishSlaRows()) {
+      slaConfiguration[row.nodeId] = Math.max(1, Math.trunc(row.minutes));
+    }
+
+    const payload: PolicyPublishRequest = {
+      expiresAt: expiresDate.toISOString(),
+      slaConfiguration,
+    };
+
+    await this.actions.publishPolicy(this.policyId(), payload, {
       isReadOnly: () => this.bootstrap.isReadOnly(),
       setReadOnly: (v) => {
         this.bootstrap.isReadOnly.set(v);
         this.canvas?.setReadOnly(v);
       },
     });
+    this.publishModalOpen.set(false);
   }
 
 
@@ -292,5 +387,19 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
         this.canvas?.setReadOnly(v);
       },
     };
+  }
+
+  trackBySlaRow(_: number, row: SlaActionRow): string {
+    return row.nodeId;
+  }
+
+  private toLocalDateInput(value: Date): string {
+    const pad = (part: number): string => String(part).padStart(2, '0');
+    const yyyy = value.getFullYear();
+    const mm = pad(value.getMonth() + 1);
+    const dd = pad(value.getDate());
+    const hh = pad(value.getHours());
+    const min = pad(value.getMinutes());
+    return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
   }
 }

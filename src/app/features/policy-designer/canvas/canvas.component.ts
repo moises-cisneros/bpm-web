@@ -180,6 +180,10 @@ export class CanvasComponent implements AfterViewInit {
     });
   }
 
+  getCurrentSnapshot(): DiagramUpdatePayload | null {
+    return this.getSnapshot();
+  }
+
   /**
    * Elimina del modelo GoJS nodos inválidos antes de publicar:
    *   - Nodos sin id.

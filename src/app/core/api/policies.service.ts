@@ -12,6 +12,12 @@ import {
   type UpdatePolicyMetadataRequest,
 } from '../../shared/models/policy.models';
 import type { DiagramUpdatePayload } from '../../shared/models/realtime.models';
+import type {
+  AdminTaskKpi,
+  PolicyPublishRequest,
+  ReassignTaskRequest,
+  ReassignTaskResponse,
+} from '../../shared/models/sla.models';
 
 @Injectable({ providedIn: 'root' })
 export class PoliciesService {
@@ -42,8 +48,16 @@ export class PoliciesService {
     return this.api.delete<unknown>(`/api/v1/policies/${policyId}`);
   }
 
-  publishPolicy(policyId: string): Observable<unknown> {
-    return this.api.post<unknown>(`/api/v1/policies/${policyId}/publish`, {});
+  publishPolicy(policyId: string, payload: PolicyPublishRequest): Observable<unknown> {
+    return this.api.post<unknown>(`/api/v1/policies/${policyId}/publish`, payload);
+  }
+
+  getAdminTasksKpi(): Observable<AdminTaskKpi[]> {
+    return this.api.get<AdminTaskKpi[]>('/api/v1/tasks/admin/kpi');
+  }
+
+  reassignTask(taskId: string, payload: ReassignTaskRequest): Observable<ReassignTaskResponse> {
+    return this.api.post<ReassignTaskResponse>(`/api/v1/tasks/${taskId}/reassign`, payload);
   }
 
   getDraftPolicyDiagram(policyId: string): Observable<DiagramUpdatePayload> {
