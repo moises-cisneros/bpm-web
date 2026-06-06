@@ -73,14 +73,15 @@ export class LoginComponent {
         return;
       }
 
-      if (!this.auth.hasRole('ROLE_ADMIN')) {
+      if (this.auth.hasRole('ROLE_ADMIN')) {
+        await this.router.navigate(['/dashboard']);
+      } else if (this.auth.hasRole('ROLE_FUNCIONARIO')) {
+        await this.router.navigate(['/funcionario']);
+      } else {
         this.auth.clear();
-        this.error.set('Tu usuario no tiene permisos para ingresar al disenador.');
+        this.error.set('Tu usuario no tiene permisos para ingresar al sistema.');
         return;
       }
-
-      // token ya guardado por AuthService
-      await this.router.navigate(['/dashboard']);
     } catch (error) {
       this.auth.clear();
         if (error instanceof HttpErrorResponse) {

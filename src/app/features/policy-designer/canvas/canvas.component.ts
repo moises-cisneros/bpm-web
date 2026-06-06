@@ -491,9 +491,9 @@ export class CanvasComponent implements AfterViewInit {
         departmentId,
         parentId: laneId,
         group: laneId,
-        size: '120 52',
-        width: 120,
-        height: 52,
+        size: type === 'FORK' || type === 'JOIN' ? '120 12' : '120 52',
+        width: type === 'FORK' || type === 'JOIN' ? 120 : 120,
+        height: type === 'FORK' || type === 'JOIN' ? 12 : 52,
         formSchema: [],
         prerequisites: { mode: 'ALL', nodeIds: [] },
         actionType: type === 'ACTION' ? 'FORM' : null,
@@ -540,6 +540,8 @@ export class CanvasComponent implements AfterViewInit {
     if (type === 'START') return 'Inicio';
     if (type === 'END') return 'Fin';
     if (type === 'DECISION') return 'Decisión';
+    if (type === 'FORK') return 'Fork';
+    if (type === 'JOIN') return 'Join';
     return 'Nueva Acción';
   }
 

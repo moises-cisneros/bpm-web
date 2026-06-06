@@ -1,4 +1,4 @@
-export type UmlElementType = 'START' | 'END' | 'ACTION' | 'DECISION';
+export type UmlElementType = 'START' | 'END' | 'ACTION' | 'DECISION' | 'FORK' | 'JOIN';
 
 export type DecisionType = 'CONDITIONAL' | 'LOOP';
 export type FormFieldType = 'TEXT' | 'NUMBER' | 'DROPDOWN' | 'CHECKBOX' | 'FILE';

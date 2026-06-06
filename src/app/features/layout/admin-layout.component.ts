@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen } from '@lucide/angular';
+import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen, LucideUsers, LucidePieChart, LucideFileBarChart, LucideHistory } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
@@ -18,6 +18,10 @@ import { AuthService } from '../../core/auth/auth.service';
     LucideLogOut,
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
+    LucideUsers,
+    LucidePieChart,
+    LucideFileBarChart,
+    LucideHistory,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -63,6 +67,38 @@ import { AuthService } from '../../core/auth/auth.service';
           >
             <svg lucideChartColumnBig aria-hidden="true"></svg>
             <span *ngIf="!isSidebarCollapsed()">KPI</span>
+          </a>
+          <a
+            routerLink="/departments"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'Departamentos' : null"
+          >
+            <svg lucideUsers aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Departamentos</span>
+          </a>
+          <a
+            routerLink="/admin/dashboard"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'Analíticas' : null"
+          >
+            <svg lucidePieChart aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Analíticas</span>
+          </a>
+          <a
+            routerLink="/admin/reports"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'Reportes' : null"
+          >
+            <svg lucideFileBarChart aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Reportes</span>
+          </a>
+          <a
+            routerLink="/admin/audit"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'Auditoría' : null"
+          >
+            <svg lucideHistory aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Auditoría</span>
           </a>
           <button type="button" (click)="logout()" [attr.title]="isSidebarCollapsed() ? 'Cerrar Sesión' : null">
             <svg lucideLogOut aria-hidden="true"></svg>

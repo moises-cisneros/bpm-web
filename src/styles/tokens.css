@@ -21,5 +21,9 @@
   --lane-header-fill: #dbe7fb;
   --lane-stroke: #6f87a8;
   --pool-fill: #f4f7ff;
-  --pool-stroke: #9aa8bf;
+  /* Semantic status tokens */
+  --status-pending: #94A3B8;
+  --status-active: var(--primary);
+  --status-done: #137333;
+  --status-blocked: var(--error);
 }

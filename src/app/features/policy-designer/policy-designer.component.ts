@@ -18,7 +18,9 @@ import { DiagramSyncService } from '../../core/stomp/diagram-sync.service';
 import { CanvasComponent } from './canvas/canvas.component';
 import { PaletteSidebarComponent } from './palette-sidebar.component';
 import { PropertySidebarComponent } from './property-sidebar.component';
-import { AiChatComponent } from './ai-chat/ai-chat.component';
+import { AiCommandPanelComponent } from './ai-command-panel/ai-command-panel.component';
+import { CollaborationIndicatorComponent } from './collaboration-indicator/collaboration-indicator.component';
+import { NodePanelComponent } from './node-panel/node-panel.component';
 import { EditorToolbarComponent } from './editor-toolbar.component';
 import { DesignerBootstrapService } from './designer-bootstrap.service';
 import { DesignerActionsService } from './designer-actions.service';
@@ -42,7 +44,9 @@ interface SlaActionRow {
     CanvasComponent,
     PaletteSidebarComponent,
     PropertySidebarComponent,
-    AiChatComponent,
+    AiCommandPanelComponent,
+    CollaborationIndicatorComponent,
+    NodePanelComponent,
     EditorToolbarComponent,
   ],
   providers: [DesignerBootstrapService, DesignerActionsService],
@@ -58,6 +62,8 @@ interface SlaActionRow {
         (publishRequested)="publishPolicy()"
         (logoutRequested)="logout()"
       ></app-editor-toolbar>
+
+      <app-collaboration-indicator [policyId]="policyId()"></app-collaboration-indicator>
 
       <section class="layout">
         <app-palette-sidebar
@@ -76,14 +82,19 @@ interface SlaActionRow {
           ></app-canvas>
 
           <section class="chat-strip">
-            <app-ai-chat
+            <app-ai-command-panel
               [busy]="actions.aiLoading()"
               [error]="actions.aiError()"
               [explanation]="actions.aiExplanation()"
-              (promptRequested)="onAiPrompt($event)"
-            ></app-ai-chat>
+              (commandRequested)="onAiPrompt($event)"
+            ></app-ai-command-panel>
           </section>
         </section>
+
+        <app-node-panel
+          [selectedNode]="selectedNode()"
+          (schemaUpdated)="onNodeSchemaUpdated($event)"
+        ></app-node-panel>
 
         <app-property-sidebar
           [selectedNode]="selectedNode()"
@@ -93,12 +104,12 @@ interface SlaActionRow {
       </section>
 
       <section class="mobile-chat">
-        <app-ai-chat
+        <app-ai-command-panel
           [busy]="actions.aiLoading()"
           [error]="actions.aiError()"
           [explanation]="actions.aiExplanation()"
-          (promptRequested)="onAiPrompt($event)"
-        ></app-ai-chat>
+          (commandRequested)="onAiPrompt($event)"
+        ></app-ai-command-panel>
       </section>
 
       <section class="toast" *ngIf="actions.successToast()">{{ actions.successToast() }}</section>
@@ -170,7 +181,7 @@ interface SlaActionRow {
   `,
   styles: [`
     .designer-page { height: 100dvh; padding: 18px; background: var(--surface); font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-    .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 0; background: var(--surface); overflow: hidden; }
+    .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 280px 300px; gap: 0; background: var(--surface); overflow: hidden; }
     .canvas-column { min-width: 0; min-height: 0; background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
     app-canvas { display: block; flex: 1; min-height: 0; }
     .chat-strip { display: none; }
@@ -419,6 +430,13 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     this.cancelPublishModal();
   }
 
+
+  onNodeSchemaUpdated(event: { nodeId: string; formSchema: SelectedNodeInfo['formSchema'] }): void {
+    this.onNodePropertyUpdated({
+      id: event.nodeId,
+      formSchema: event.formSchema,
+    });
+  }
 
   async onAiPrompt(prompt: string): Promise<void> {
     if (!this.canvas) {

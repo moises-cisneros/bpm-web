@@ -85,6 +85,8 @@ export class PaletteSidebarComponent {
     { type: 'END', label: 'Fin', icon: 'F' },
     { type: 'ACTION', label: 'Accion', icon: 'A' },
     { type: 'DECISION', label: 'Decision', icon: '?' },
+    { type: 'FORK', label: 'Fork', icon: '∥' },
+    { type: 'JOIN', label: 'Join', icon: '∩' },
   ];
 
   trackByDepartment(_: number, department: Department): string {

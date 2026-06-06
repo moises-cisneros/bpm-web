@@ -83,6 +83,16 @@ export class AuthService {
     return tokenFromStorage;
   }
 
+  getCurrentUserId(): string {
+    const payload = this.decodeJwtPayload(this.getToken() ?? '');
+    if (!payload) {
+      return this.currentUser()?.email ?? '';
+    }
+
+    const userId = payload['userId'] ?? payload['sub'];
+    return typeof userId === 'string' ? userId : (this.currentUser()?.email ?? '');
+  }
+
   isAuthenticated(): boolean {
     const token = this.getToken();
     if (!token) return false;

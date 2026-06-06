@@ -923,9 +923,61 @@ export function initDiagram(zone: NgZone, div: HTMLDivElement): go.Diagram {
         );
     };
 
+    const createBarNodeTemplate = (config: { fromLinkable: boolean; toLinkable: boolean }): go.Node => {
+      const makePort = (id: string, spot: go.Spot): go.Shape => {
+        return new go.Shape('Circle', {
+          portId: id,
+          alignment: spot,
+          alignmentFocus: spot,
+          fromSpot: spot,
+          toSpot: spot,
+          fromLinkable: config.fromLinkable,
+          toLinkable: config.toLinkable,
+          fill: 'rgba(0,0,0,0)',
+          stroke: null,
+          desiredSize: new go.Size(12, 12),
+          cursor: 'crosshair',
+        });
+      };
+
+      return new go.Node('Spot', {
+        locationSpot: go.Spot.Center,
+        cursor: 'pointer',
+        fromLinkable: false,
+        toLinkable: false,
+        dragComputation: stayInGroup,
+      })
+        .bindTwoWay('location', 'loc', go.Point.parse, go.Point.stringify)
+        .add(
+          new go.Panel('Auto')
+            .add(
+              new go.Shape('Rectangle', {
+                stroke: outline,
+                strokeWidth: 1.2,
+                fill: surfaceLow,
+                minSize: new go.Size(120, 12),
+                desiredSize: new go.Size(120, 12),
+              }),
+              new go.TextBlock({
+                margin: 2,
+                font: '600 10px Inter, sans-serif',
+                stroke: onSurfaceVariant,
+                editable: false,
+                textAlign: 'center',
+              }).bindTwoWay('text', 'label'),
+            ),
+          makePort('T', go.Spot.Top),
+          makePort('R', go.Spot.Right),
+          makePort('B', go.Spot.Bottom),
+          makePort('L', go.Spot.Left),
+        );
+    };
+
     diagram.nodeTemplateMap.add('ACTION', createNodeTemplate('RoundedRectangle', { fromLinkable: true, toLinkable: true }));
     diagram.nodeTemplateMap.add('DECISION', createNodeTemplate('Diamond', { fromLinkable: true, toLinkable: true, desiredSize: new go.Size(110, 84) }));
     diagram.nodeTemplateMap.add('PARALLEL', createNodeTemplate('Rectangle', { fromLinkable: true, toLinkable: true }));
+    diagram.nodeTemplateMap.add('FORK', createBarNodeTemplate({ fromLinkable: true, toLinkable: true }));
+    diagram.nodeTemplateMap.add('JOIN', createBarNodeTemplate({ fromLinkable: true, toLinkable: true }));
     // START y END son nodos de ciclo de vida del diagrama: nunca deben poder borrarse.
     diagram.nodeTemplateMap.add('START', createTerminatorTemplate({ fromLinkable: true, toLinkable: false, deletable: false }));
     diagram.nodeTemplateMap.add('END', createTerminatorTemplate({ fromLinkable: false, toLinkable: true, deletable: false }));
