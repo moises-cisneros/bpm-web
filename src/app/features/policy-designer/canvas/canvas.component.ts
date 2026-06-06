@@ -730,6 +730,7 @@ export class CanvasComponent implements AfterViewInit {
       label: isPool
         ? (typeof node.label === 'string' && node.label.trim() ? node.label : 'Pool Master')
         : node.label,
+      documentPermission: node.documentPermission,
     };
 
     if (group === undefined) {
@@ -824,6 +825,7 @@ export class CanvasComponent implements AfterViewInit {
       conditions,
       decisionType,
       loopCount,
+      documentPermission: typeof value['documentPermission'] === 'string' ? value['documentPermission'] : 'VIEW_ONLY',
     };
   }
 

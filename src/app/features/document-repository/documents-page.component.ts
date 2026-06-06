@@ -17,9 +17,7 @@ import { DocumentViewerComponent } from '../document-repository/document-viewer/
         (uploaded)="onUploaded($event)"
       ></app-file-upload>
       <app-document-list [processInstanceId]="processInstanceId()"></app-document-list>
-      @if (previewUrl()) {
-        <app-document-viewer [documentUrl]="previewUrl()" [mimeType]="previewMime()"></app-document-viewer>
-      }
+      <app-document-viewer *ngIf="previewUrl()" [documentUrl]="previewUrl()" [mimeType]="previewMime()" [documentPermission]="documentPermission()"></app-document-viewer>
     </section>
   `,
   styles: [`
@@ -30,6 +28,7 @@ export class DocumentsPageComponent {
   readonly processInstanceId = signal('active-process');
   readonly previewUrl = signal('');
   readonly previewMime = signal('application/pdf');
+  readonly documentPermission = signal<any>({});
 
   onUploaded(event: { downloadUrl: string }): void {
     this.previewUrl.set(event.downloadUrl);

@@ -12,6 +12,10 @@ export interface AuthUser {
   fullName: string;
 }
 
+type LoginResponseData = LoginResponse & {
+  userEmail?: string;
+};
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly tokenStorageKey = 'auth_token';
@@ -38,9 +42,22 @@ export class AuthService {
   login(credentials: LoginRequest): Observable<LoginResponse> {
     return this.api.post<LoginResponse>('/api/v1/auth/login', credentials).pipe(
       tap((res) => {
-        this.setSession(res);
-        this.setToken(res.token);
-        this.setUser({ email: res.email, role: res.role, fullName: res.fullName });
+        const response = res as LoginResponseData;
+        this.setSession(response);
+        this.setToken(response.token);
+
+        const resolvedEmail = response.email ?? response.userEmail ?? credentials.email;
+        const resolvedRole = this.normalizeRole(response.role) ?? this.currentRole() ?? this.decodeRoleFromToken();
+        const resolvedFullName = response.fullName ?? resolvedEmail;
+
+        if (resolvedRole) {
+          this.setUser({
+            email: resolvedEmail,
+            role: resolvedRole,
+            fullName: resolvedFullName,
+          });
+        }
+
         this.tasks.warmupAvailableTasks().subscribe();
       }),
     );
@@ -208,7 +225,9 @@ export class AuthService {
     return Array.from(new Set(roles));
   }
 
-  private normalizeRole(role: string): string | null {
+  private normalizeRole(role: string | null | undefined): string | null {
+    if (typeof role !== 'string') return null;
+
     const trimmed = role.trim();
     if (!trimmed) return null;
 

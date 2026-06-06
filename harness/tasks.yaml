@@ -9,23 +9,23 @@ features:
     tasks:
       - id: WEB-01
         description: "Componente diagram-canvas: integrar GoJS con plantilla de swimlanes (calles)"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-02
         description: "Paleta de nodos (START, END, ACTION, DECISION, FORK, JOIN) en panel lateral"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-03
         description: "Serialización GoJS Model → API (goJsModelToApiFormat) y deserialización inversa"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-04
         description: "DiagramService: save/load política con HTTP, BehaviorSubject de estado del diagrama"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-05
         description: "Guard de ruta: verificar Feature Flag ff_policy_diagram_editor antes de cargar"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   - id: ff_collaborative_diagram_editing
@@ -35,19 +35,19 @@ features:
     tasks:
       - id: WEB-06
         description: "StompService: singleton rx-stomp, configuración con JWT en connectHeaders"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-07
         description: "DiagramWsService: watch /topic/policy/{policyId} → aplicar deltas al modelo GoJS"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-08
         description: "DiagramWsService: publish eventos de cambio a /app/diagram/{policyId}"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-09
         description: "CollaborationIndicatorComponent: avatares de colaboradores conectados (presencia)"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   - id: ff_ai_voice_diagram_builder
@@ -57,15 +57,15 @@ features:
     tasks:
       - id: WEB-10
         description: "AiCommandPanelComponent: input de texto + grabación de audio con MediaRecorder API"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-11
         description: "Llamada HTTP a /api/ai/diagram/execute-command → parsear operaciones y aplicar al GoJS"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-12
         description: "Feedback visual al usuario: spinner + overlay mientras IA procesa comando"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   # ============================================================
@@ -78,15 +78,15 @@ features:
     tasks:
       - id: WEB-13
         description: "DepartmentListComponent: tabla con ABM de departamentos"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-14
         description: "DepartmentFormComponent: formulario de creación/edición con asignación de funcionarios"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-15
         description: "SweetAlert2: confirmación antes de eliminar departamento"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   - id: ff_node_form_builder
@@ -96,11 +96,11 @@ features:
     tasks:
       - id: WEB-16
         description: "NodePanelComponent: al seleccionar nodo, mostrar FormBuilderComponent en panel lateral"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-17
         description: "FormBuilderComponent: agregar/editar/eliminar campos del formulario (drag-and-drop orden)"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   # ============================================================
@@ -113,27 +113,27 @@ features:
     tasks:
       - id: WEB-18
         description: "TaskListComponent: lista de tareas filtrada por estado con colores semánticos"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-19
         description: "TaskService: listenForNewTasks() suscribe a STOMP /topic/tasks/{userId}"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-20
         description: "SweetAlert2 toast al recibir nueva tarea via STOMP"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-21
         description: "TaskDetailComponent: DynamicFormComponent + botón completar tarea"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-22
         description: "DynamicFormComponent: renderizar campos por tipo (TEXT, NUMBER, DATE, SELECT, IMAGE, SIGNATURE)"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-23
         description: "Audio recording en TaskDetail: grabar audio → enviar a /api/ai/voice/form-fill → pre-llenar campos"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   # ============================================================
@@ -146,15 +146,15 @@ features:
     tasks:
       - id: WEB-24
         description: "FileUploadComponent: input de archivo multi-tipo, progress bar, POST a /api/documents/upload"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-25
         description: "DocumentListComponent: listado de documentos del trámite con URL firmada de descarga"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-26
         description: "DocumentViewerComponent: visor embebido de PDF e imágenes vía iframe/canvas"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   - id: ff_document_audit_log
@@ -164,7 +164,7 @@ features:
     tasks:
       - id: WEB-27
         description: "AuditLogComponent: tabla filtrable por trámite, usuario, acción y rango de fechas"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   # ============================================================
@@ -177,11 +177,11 @@ features:
     tasks:
       - id: WEB-28
         description: "NlReportComponent: input texto + grabación voz → llamada a /api/ai/reports/generate"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-29
         description: "Tabla de resultados del reporte con opción de exportar CSV"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   # ============================================================
@@ -194,15 +194,15 @@ features:
     tasks:
       - id: WEB-30
         description: "KpiOverviewComponent: tarjetas de métricas principales (trámites activos, tiempo promedio)"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-31
         description: "BottleneckChartComponent: gráfico de barras de tiempo por nodo (identificar cuellos)"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-32
         description: "Filtros: política de negocio, departamento, rango de fechas"
-        status: DONE
+        status: TODO
         owner: frontend-team
 
   - id: ff_ml_predictive_engine
@@ -212,9 +212,11 @@ features:
     tasks:
       - id: WEB-33
         description: "RiskIndicatorComponent: badge de riesgo (BAJO/MEDIO/ALTO) en tarjetas de trámite"
-        status: DONE
+        status: TODO
         owner: frontend-team
       - id: WEB-34
         description: "PriorityRecommendationComponent: lista de trámites sugeridos para atender primero"
-        status: DONE
+        status: TODO
         owner: frontend-team
+-   [ x ]   M a p e o   d e   p e r m i s o s   y   n o d o s   e n   b p m - w e b  
+ 

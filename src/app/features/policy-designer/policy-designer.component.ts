@@ -20,7 +20,6 @@ import { PaletteSidebarComponent } from './palette-sidebar.component';
 import { PropertySidebarComponent } from './property-sidebar.component';
 import { AiCommandPanelComponent } from './ai-command-panel/ai-command-panel.component';
 import { CollaborationIndicatorComponent } from './collaboration-indicator/collaboration-indicator.component';
-import { NodePanelComponent } from './node-panel/node-panel.component';
 import { EditorToolbarComponent } from './editor-toolbar.component';
 import { DesignerBootstrapService } from './designer-bootstrap.service';
 import { DesignerActionsService } from './designer-actions.service';
@@ -46,7 +45,7 @@ interface SlaActionRow {
     PropertySidebarComponent,
     AiCommandPanelComponent,
     CollaborationIndicatorComponent,
-    NodePanelComponent,
+
     EditorToolbarComponent,
   ],
   providers: [DesignerBootstrapService, DesignerActionsService],
@@ -91,10 +90,7 @@ interface SlaActionRow {
           </section>
         </section>
 
-        <app-node-panel
-          [selectedNode]="selectedNode()"
-          (schemaUpdated)="onNodeSchemaUpdated($event)"
-        ></app-node-panel>
+
 
         <app-property-sidebar
           [selectedNode]="selectedNode()"
@@ -181,7 +177,7 @@ interface SlaActionRow {
   `,
   styles: [`
     .designer-page { height: 100dvh; padding: 18px; background: var(--surface); font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-    .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 280px 300px; gap: 0; background: var(--surface); overflow: hidden; }
+    .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 0; background: var(--surface); overflow: hidden; }
     .canvas-column { min-width: 0; min-height: 0; background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
     app-canvas { display: block; flex: 1; min-height: 0; }
     .chat-strip { display: none; }
@@ -305,7 +301,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     this.canvas.updateNodeProperties(update);
 
     this.actions.applyNodeProperty(this.policyId(), update, {
-      applyOnCanvas: () => {}, // already called above
+      applyOnCanvas: () => { }, // already called above
       publishSnapshot: () => this.canvas!.publishCurrentSnapshot(),
       clearSelection: () => this.canvas!.clearSelection(),
     });
@@ -431,12 +427,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
 
-  onNodeSchemaUpdated(event: { nodeId: string; formSchema: SelectedNodeInfo['formSchema'] }): void {
-    this.onNodePropertyUpdated({
-      id: event.nodeId,
-      formSchema: event.formSchema,
-    });
-  }
+
 
   async onAiPrompt(prompt: string): Promise<void> {
     if (!this.canvas) {

@@ -12,6 +12,7 @@ import { TasksService } from '../api/tasks.service';
 export class StompService {
   private readonly auth = inject(AuthService);
   private readonly tasks = inject(TasksService);
+  // Integración Dual: Control de Sockets configurado con backoff
   private readonly isBrowser: boolean;
   private readonly rxStomp = new RxStomp();
   private isActivated = false;

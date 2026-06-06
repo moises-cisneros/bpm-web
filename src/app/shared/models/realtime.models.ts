@@ -32,6 +32,7 @@ export interface DiagramNode {
   decisionType?: 'CONDITIONAL' | 'LOOP' | null;
   loopCount?: number | null;
   conditions?: string[] | null;
+  documentPermission?: string | null;
   [key: string]: unknown;
 }
 
