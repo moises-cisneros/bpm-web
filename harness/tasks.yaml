@@ -1,0 +1,220 @@
+features:
+  # ============================================================
+  # ÉPICA 1: Diseño Visual de Políticas de Negocio
+  # ============================================================
+  - id: ff_policy_diagram_editor
+    name: "Editor de Diagrama de Actividades en Calles"
+    epic: "Épica 1"
+    flag: "ff_policy_diagram_editor"
+    tasks:
+      - id: WEB-01
+        description: "Componente diagram-canvas: integrar GoJS con plantilla de swimlanes (calles)"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-02
+        description: "Paleta de nodos (START, END, ACTION, DECISION, FORK, JOIN) en panel lateral"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-03
+        description: "Serialización GoJS Model → API (goJsModelToApiFormat) y deserialización inversa"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-04
+        description: "DiagramService: save/load política con HTTP, BehaviorSubject de estado del diagrama"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-05
+        description: "Guard de ruta: verificar Feature Flag ff_policy_diagram_editor antes de cargar"
+        status: DONE
+        owner: frontend-team
+
+  - id: ff_collaborative_diagram_editing
+    name: "Colaboración en Tiempo Real"
+    epic: "Épica 1"
+    flag: "ff_collaborative_diagram_editing"
+    tasks:
+      - id: WEB-06
+        description: "StompService: singleton rx-stomp, configuración con JWT en connectHeaders"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-07
+        description: "DiagramWsService: watch /topic/policy/{policyId} → aplicar deltas al modelo GoJS"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-08
+        description: "DiagramWsService: publish eventos de cambio a /app/diagram/{policyId}"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-09
+        description: "CollaborationIndicatorComponent: avatares de colaboradores conectados (presencia)"
+        status: DONE
+        owner: frontend-team
+
+  - id: ff_ai_voice_diagram_builder
+    name: "Diseño de Diagrama por Voz e IA"
+    epic: "Épica 1"
+    flag: "ff_ai_voice_diagram_builder"
+    tasks:
+      - id: WEB-10
+        description: "AiCommandPanelComponent: input de texto + grabación de audio con MediaRecorder API"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-11
+        description: "Llamada HTTP a /api/ai/diagram/execute-command → parsear operaciones y aplicar al GoJS"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-12
+        description: "Feedback visual al usuario: spinner + overlay mientras IA procesa comando"
+        status: DONE
+        owner: frontend-team
+
+  # ============================================================
+  # ÉPICA 2: Gestión de Departamentos
+  # ============================================================
+  - id: ff_dept_management
+    name: "Administración de Departamentos"
+    epic: "Épica 2"
+    flag: "ff_dept_management"
+    tasks:
+      - id: WEB-13
+        description: "DepartmentListComponent: tabla con ABM de departamentos"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-14
+        description: "DepartmentFormComponent: formulario de creación/edición con asignación de funcionarios"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-15
+        description: "SweetAlert2: confirmación antes de eliminar departamento"
+        status: DONE
+        owner: frontend-team
+
+  - id: ff_node_form_builder
+    name: "Constructor de Formularios por Nodo"
+    epic: "Épica 2"
+    flag: "ff_node_form_builder"
+    tasks:
+      - id: WEB-16
+        description: "NodePanelComponent: al seleccionar nodo, mostrar FormBuilderComponent en panel lateral"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-17
+        description: "FormBuilderComponent: agregar/editar/eliminar campos del formulario (drag-and-drop orden)"
+        status: DONE
+        owner: frontend-team
+
+  # ============================================================
+  # ÉPICA 3: Ejecución de Trámites
+  # ============================================================
+  - id: ff_funcionario_dashboard
+    name: "Panel del Funcionario"
+    epic: "Épica 3"
+    flag: "ff_funcionario_dashboard"
+    tasks:
+      - id: WEB-18
+        description: "TaskListComponent: lista de tareas filtrada por estado con colores semánticos"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-19
+        description: "TaskService: listenForNewTasks() suscribe a STOMP /topic/tasks/{userId}"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-20
+        description: "SweetAlert2 toast al recibir nueva tarea via STOMP"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-21
+        description: "TaskDetailComponent: DynamicFormComponent + botón completar tarea"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-22
+        description: "DynamicFormComponent: renderizar campos por tipo (TEXT, NUMBER, DATE, SELECT, IMAGE, SIGNATURE)"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-23
+        description: "Audio recording en TaskDetail: grabar audio → enviar a /api/ai/voice/form-fill → pre-llenar campos"
+        status: DONE
+        owner: frontend-team
+
+  # ============================================================
+  # ÉPICA 4: Gestión Documental
+  # ============================================================
+  - id: ff_document_repository_s3
+    name: "Repositorio de Documentos por Trámite"
+    epic: "Épica 4"
+    flag: "ff_document_repository_s3"
+    tasks:
+      - id: WEB-24
+        description: "FileUploadComponent: input de archivo multi-tipo, progress bar, POST a /api/documents/upload"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-25
+        description: "DocumentListComponent: listado de documentos del trámite con URL firmada de descarga"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-26
+        description: "DocumentViewerComponent: visor embebido de PDF e imágenes vía iframe/canvas"
+        status: DONE
+        owner: frontend-team
+
+  - id: ff_document_audit_log
+    name: "Panel de Auditoría Documental"
+    epic: "Épica 4"
+    flag: "ff_document_audit_log"
+    tasks:
+      - id: WEB-27
+        description: "AuditLogComponent: tabla filtrable por trámite, usuario, acción y rango de fechas"
+        status: DONE
+        owner: frontend-team
+
+  # ============================================================
+  # ÉPICA 7: Reportes por Lenguaje Natural
+  # ============================================================
+  - id: ff_ai_natural_language_reports
+    name: "Reportes por Lenguaje Natural"
+    epic: "Épica 7"
+    flag: "ff_ai_natural_language_reports"
+    tasks:
+      - id: WEB-28
+        description: "NlReportComponent: input texto + grabación voz → llamada a /api/ai/reports/generate"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-29
+        description: "Tabla de resultados del reporte con opción de exportar CSV"
+        status: DONE
+        owner: frontend-team
+
+  # ============================================================
+  # ÉPICA 8: Dashboard Analítico
+  # ============================================================
+  - id: ff_analytics_dashboard
+    name: "Dashboard de KPIs"
+    epic: "Épica 8"
+    flag: "ff_analytics_dashboard"
+    tasks:
+      - id: WEB-30
+        description: "KpiOverviewComponent: tarjetas de métricas principales (trámites activos, tiempo promedio)"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-31
+        description: "BottleneckChartComponent: gráfico de barras de tiempo por nodo (identificar cuellos)"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-32
+        description: "Filtros: política de negocio, departamento, rango de fechas"
+        status: DONE
+        owner: frontend-team
+
+  - id: ff_ml_predictive_engine
+    name: "Indicadores Predictivos en Dashboard"
+    epic: "Épica 8"
+    flag: "ff_ml_predictive_engine"
+    tasks:
+      - id: WEB-33
+        description: "RiskIndicatorComponent: badge de riesgo (BAJO/MEDIO/ALTO) en tarjetas de trámite"
+        status: DONE
+        owner: frontend-team
+      - id: WEB-34
+        description: "PriorityRecommendationComponent: lista de trámites sugeridos para atender primero"
+        status: DONE
+        owner: frontend-team
