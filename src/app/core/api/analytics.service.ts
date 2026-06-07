@@ -18,38 +18,38 @@ export class AnalyticsService {
   private readonly http = inject(HttpClient);
 
   getKpiOverview(filters: AnalyticsFilters): Observable<KpiMetrics> {
-    return this.api.get<KpiMetrics>(this.buildQuery('/api/v1/analytics/kpi', filters));
+    return this.api.get<KpiMetrics>(this.buildQuery('/analytics/kpi', filters));
   }
 
   getBottleneckMetrics(filters: AnalyticsFilters): Observable<BottleneckNodeMetric[]> {
-    return this.api.get<BottleneckNodeMetric[]>(this.buildQuery('/api/v1/analytics/bottlenecks', filters));
+    return this.api.get<BottleneckNodeMetric[]>(this.buildQuery('/analytics/bottlenecks', filters));
   }
 
   getRiskAssessments(filters: AnalyticsFilters): Observable<ProcessRiskAssessment[]> {
-    return this.api.get<ProcessRiskAssessment[]>(this.buildQuery('/api/v1/analytics/risk', filters));
+    return this.api.get<ProcessRiskAssessment[]>(this.buildQuery('/analytics/risk', filters));
   }
 
   getPriorityRecommendations(filters: AnalyticsFilters): Observable<PriorityRecommendation[]> {
-    return this.api.get<PriorityRecommendation[]>(this.buildQuery('/api/v1/analytics/priority', filters));
+    return this.api.get<PriorityRecommendation[]>(this.buildQuery('/analytics/priority', filters));
   }
 
   generateNlReport(payload: { prompt: string; audioBase64?: string }): Observable<NlReportResponse> {
     return this.http.post<NlReportResponse>(
-      `${environment.apiBaseUrl}/api/v1/ai/reports/generate`,
+      `${environment.apiBaseUrl}/ai/reports/generate`,
       payload,
     );
   }
 
   executeDiagramCommand(payload: { prompt: string; policyId: string; audioBase64?: string }): Observable<{ commands: unknown[]; explanation?: string }> {
     return this.http.post<{ commands: unknown[]; explanation?: string }>(
-      `${environment.apiBaseUrl}/api/v1/ai/diagram/execute-command`,
+      `${environment.apiBaseUrl}/ai/diagram/execute-command`,
       payload,
     );
   }
 
   voiceFormFill(audioBase64: string, schema: unknown): Observable<Record<string, string>> {
     return this.http.post<Record<string, string>>(
-      `${environment.apiBaseUrl}/api/v1/ai/voice/form-fill`,
+      `${environment.apiBaseUrl}/ai/voice/form-fill`,
       { audioBase64, schema },
     );
   }

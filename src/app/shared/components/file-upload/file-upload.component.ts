@@ -68,7 +68,7 @@ export class FileUploadComponent {
   @Input() multiple = false;
   @Input() label = 'Seleccionar archivo';
   @Input() processInstanceId: string | null = null;
-  @Input() uploadPath = '/api/v1/documents/upload';
+  @Input() uploadPath = '/documents/upload';
 
   @Output() readonly uploaded = new EventEmitter<{ id: string; fileName: string; downloadUrl: string }>();
   @Output() readonly uploadFailed = new EventEmitter<string>();

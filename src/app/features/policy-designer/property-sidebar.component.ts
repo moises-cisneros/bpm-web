@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, effect, input, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { NodePanelComponent } from './node-panel/node-panel.component';
 import type { Department } from '../../shared/models/department.models';
 import type { DecisionType, FormFieldType, FormSchemaField, NodePropertyUpdate, SelectedNodeInfo } from '../../shared/models/designer.models';
 import { AlertsService } from '../../core/ui/alerts.service';
@@ -29,7 +30,7 @@ interface FormBuilderItem {
 @Component({
   standalone: true,
   selector: 'app-property-sidebar',
-  imports: [CommonModule],
+  imports: [CommonModule, NodePanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <aside class="sidebar" aria-label="Propiedades de nodo">
@@ -127,9 +128,18 @@ interface FormBuilderItem {
             class="btn-primary"
             (click)="applyChanges()"
             [disabled]="!isDirty()"
+            *ngIf="showSwimlaneDepartmentField() || showActionFields() || showDecisionFields()"
           >
             Aplicar cambios
           </button>
+
+          <!-- Legacy Node Panel para JOIN, FORK, START, END, etc. -->
+          <div *ngIf="showLegacyPanel()" class="legacy-panel-container">
+            <app-node-panel
+              [selectedNode]="selectedNode()"
+              (schemaUpdated)="onLegacySchemaUpdated($event)"
+            ></app-node-panel>
+          </div>
         </div>
 
         <ng-template #emptyState>
@@ -481,6 +491,11 @@ export class PropertySidebarComponent {
     return this.localNodeData().type === 'DECISION';
   }
 
+  showLegacyPanel(): boolean {
+    const type = this.localNodeData().type;
+    return type !== 'ACTION' && type !== 'DECISION' && type !== 'SWIMLANE';
+  }
+
   onDepartmentChanged(nextDepartmentId: string): void {
     const selected = this.departments().find((department) => department.id === nextDepartmentId);
     this.localNodeData.update((state) => ({
@@ -651,6 +666,13 @@ export class PropertySidebarComponent {
 
   save(): void {
     void this.applyChanges();
+  }
+
+  onLegacySchemaUpdated(event: { nodeId: string; formSchema: FormSchemaField[] }): void {
+    this.propertyUpdated.emit({
+      id: event.nodeId,
+      formSchema: event.formSchema,
+    });
   }
 
   // HTML escaping is handled by AlertsService.

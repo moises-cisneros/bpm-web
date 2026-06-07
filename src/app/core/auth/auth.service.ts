@@ -40,7 +40,7 @@ export class AuthService {
   }
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.api.post<LoginResponse>('/api/v1/auth/login', credentials).pipe(
+    return this.api.post<LoginResponse>('/auth/login', credentials).pipe(
       tap((res) => {
         const response = res as LoginResponseData;
         this.setSession(response);

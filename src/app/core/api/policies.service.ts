@@ -26,7 +26,7 @@ export class PoliciesService {
   private readonly auth = inject(AuthService);
 
   getPolicies(status?: string): Observable<PolicySummary[]> {
-    const path = status ? `/api/v1/policies?status=${encodeURIComponent(status)}` : '/api/v1/policies';
+    const path = status ? `/policies?status=${encodeURIComponent(status)}` : '/policies';
 
     return this.api.get<unknown>(path).pipe(
       map((payload) => normalizePolicies(payload)),
@@ -34,41 +34,41 @@ export class PoliciesService {
   }
 
   createPolicy(payload: CreatePolicyRequest): Observable<PolicySummary | null> {
-    return this.api.post<unknown>('/api/v1/policies', payload).pipe(
+    return this.api.post<unknown>('/policies', payload).pipe(
       map((response) => normalizePolicy(response)),
     );
   }
 
   updatePolicyMetadata(policyId: string, payload: UpdatePolicyMetadataRequest): Observable<PolicySummary | null> {
-    return this.api.put<unknown>(`/api/v1/policies/${policyId}/metadata`, payload).pipe(
+    return this.api.put<unknown>(`/policies/${policyId}/metadata`, payload).pipe(
       map((response) => normalizePolicy(response)),
     );
   }
 
   deletePolicy(policyId: string): Observable<unknown> {
-    return this.api.delete<unknown>(`/api/v1/policies/${policyId}`);
+    return this.api.delete<unknown>(`/policies/${policyId}`);
   }
 
   publishPolicy(policyId: string, payload: PolicyPublishRequest): Observable<unknown> {
-    return this.api.post<unknown>(`/api/v1/policies/${policyId}/publish`, payload, {
+    return this.api.post<unknown>(`/policies/${policyId}/publish`, payload, {
       headers: this.buildAuthHeaders(),
     });
   }
 
   getAdminTasksKpi(): Observable<AdminTaskKpi[]> {
-    return this.api.get<AdminTaskKpi[]>('/api/v1/tasks/admin/kpi');
+    return this.api.get<AdminTaskKpi[]>('/tasks/admin/kpi');
   }
 
   reassignTask(taskId: string, payload: ReassignTaskRequest): Observable<ReassignTaskResponse> {
-    return this.api.post<ReassignTaskResponse>(`/api/v1/tasks/${taskId}/reassign`, payload);
+    return this.api.post<ReassignTaskResponse>(`/tasks/${taskId}/reassign`, payload);
   }
 
   getDepartmentsStatus(): Observable<DepartmentStatus[]> {
-    return this.api.get<DepartmentStatus[]>('/api/v1/dashboard/departments-status');
+    return this.api.get<DepartmentStatus[]>('/dashboard/departments-status');
   }
 
   getDraftPolicyDiagram(policyId: string): Observable<DiagramUpdatePayload> {
-    return this.api.get<unknown>(`/api/v1/policies/drafts/${policyId}`, {
+    return this.api.get<unknown>(`/policies/drafts/${policyId}`, {
       headers: this.buildAuthHeaders(),
     }).pipe(
       map((payload) => this.normalizeDiagramPayload(payload)),
@@ -76,7 +76,7 @@ export class PoliciesService {
   }
 
   getPolicyDiagram(policyId: string): Observable<DiagramUpdatePayload> {
-    return this.api.get<unknown>(`/api/v1/policies/${policyId}`).pipe(
+    return this.api.get<unknown>(`/policies/${policyId}`).pipe(
       map((payload) => this.normalizeDiagramPayload(payload)),
     );
   }

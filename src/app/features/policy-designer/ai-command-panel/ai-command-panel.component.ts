@@ -150,7 +150,7 @@ export class AiCommandPanelComponent {
     try {
       const response = await firstValueFrom(
         this.http.post<{ text: string }>(
-          `${environment.apiBaseUrl}/api/v1/ai/voice/transcribe`,
+          `${environment.apiBaseUrl}/ai/voice/transcribe`,
           formData,
         ),
       );

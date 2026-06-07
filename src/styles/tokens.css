@@ -1,29 +1,112 @@
 :root {
-  --surface: #f9f9ff;
+  /* ============================
+     Light Theme (Default)
+     ============================ */
+  --bg-canvas:       #F8F9FA;
+  --bg-surface:      #FFFFFF;
+  --grid-line:       #E2E8F0;
+  --text-primary:    #1E293B;
+  --text-muted:      #64748B;
+  --border-element:  #CBD5E1;
+  
+  --primary-main:    #1A73E8;
+  --accent-flow:     #FF6C37;
+  --node-hover:      #F1F5F9;
+  
+  --status-trigger:  #137333;
+  --status-action:   #1A73E8;
+  --status-logic:    #B06000;
+  --status-error:    #C5221F;
+  
+  --status-pending:  #94A3B8;
+  --status-active:   #1A73E8;
+  --status-done:     #137333;
+  --status-blocked:  #C5221F;
+
+  /* Typographic Tokens */
+  --font-family-base:   'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-xs:       0.75rem;
+  --font-size-sm:       0.875rem;
+  --font-size-base:     1rem;
+  --font-size-lg:       1.125rem;
+  --font-size-xl:       1.25rem;
+  --font-size-2xl:      1.5rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semi:   600;
+  --font-weight-bold:   700;
+  --line-height-base:   1.5;
+
+  /* Spacing and Radius */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-12: 3rem;
+  
+  --radius-sm:  4px;
+  --radius-md:  8px;
+  --radius-lg:  12px;
+  --radius-xl:  16px;
+  --radius-full: 9999px;
+  
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md:  0 4px 12px rgba(0,0,0,0.10);
+  --shadow-lg:  0 8px 24px rgba(0,0,0,0.12);
+
+  /* Legacy tokens from older versions */
+  --surface: var(--bg-surface);
   --surface-container-lowest: #ffffff;
   --surface-container-low: #f0f3ff;
   --surface-container: #e7eeff;
   --surface-container-high: #dee8ff;
   --surface-bright: #f4f6ff;
   --surface-variant: #dce3f5;
-  --primary: #002045;
+  --primary: var(--primary-main);
   --primary-container: #1a365d;
   --primary-fixed: #4a7cbf;
-  --on-surface: #1a1c22;
-  --on-surface-variant: #44474f;
-  --outline-variant: #c4c7d0;
+  --on-surface: var(--text-primary);
+  --on-surface-variant: var(--text-muted);
+  --outline-variant: var(--border-element);
   --secondary: #2e6b4f;
   --on-tertiary-container: #b56a00;
-  --error: #ba1a1a;
+  --error: var(--status-error);
 
   /* GoJS canvas: pool & swimlane color tokens */
   --lane-fill: #e9f0fc;
   --lane-header-fill: #dbe7fb;
   --lane-stroke: #6f87a8;
   --pool-fill: #f4f7ff;
-  /* Semantic status tokens */
-  --status-pending: #94A3B8;
-  --status-active: var(--primary);
-  --status-done: #137333;
-  --status-blocked: var(--error);
+}
+
+[data-theme="dark"] {
+  --bg-canvas:       #0F172A;
+  --bg-surface:      #1E293B;
+  --grid-line:       #334155;
+  --text-primary:    #F8F9FA;
+  --text-muted:      #94A3B8;
+  --border-element:  #475569;
+  
+  --primary-main:    #38BDF8;
+  --accent-flow:     #FF8454;
+  --node-hover:      #334155;
+  
+  --status-trigger:  #4ADE80;
+  --status-action:   #60A5FA;
+  --status-logic:    #FBBF24;
+  --status-error:    #F87171;
+  
+  --status-pending:  #475569;
+  --status-active:   #38BDF8;
+  --status-done:     #4ADE80;
+  --status-blocked:  #F87171;
+  
+  --surface: var(--bg-surface);
+  --on-surface: var(--text-primary);
+  --primary: var(--primary-main);
+  --on-surface-variant: var(--text-muted);
+  --outline-variant: var(--border-element);
+  --error: var(--status-error);
 }

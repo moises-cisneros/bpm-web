@@ -18,7 +18,7 @@ export class DiagramCommandService {
   private readonly zone = inject(NgZone);
 
   requestCommands(payload: AiDiagramCommandRequest): Observable<AiDiagramCommandResponse> {
-    return this.api.post<AiDiagramCommandResponse>('/api/v1/ai/diagram/execute-command', payload);
+    return this.api.post<AiDiagramCommandResponse>('/ai/diagram/execute-command', payload);
   }
 
   execute(diagram: go.Diagram, commands: DiagramCommand[]): void {

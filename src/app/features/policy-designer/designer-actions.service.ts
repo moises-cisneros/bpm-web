@@ -140,7 +140,6 @@ export class DesignerActionsService {
     callbacks.publishSnapshot();
     this.sync.flushPendingChanges(policyId);
     callbacks.clearSelection();
-    this.showToast('Cambios aplicados y sincronizados en tiempo real.', 2000);
   }
 
   closePublishErrors(): void {

@@ -59,6 +59,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/departments/department-form/department-form.component').then((m) => m.DepartmentFormComponent),
       },
       {
+        path: 'admin/users',
+        canActivate: [deptManagementGuard],
+        loadComponent: () => import('./features/users/components/user-list/user-list.component').then((m) => m.UserListComponent),
+      },
+      {
+        path: 'admin/users/new',
+        canActivate: [deptManagementGuard],
+        loadComponent: () => import('./features/users/components/user-form/user-form.component').then((m) => m.UserFormComponent),
+      },
+      {
+        path: 'admin/users/:id/edit',
+        canActivate: [deptManagementGuard],
+        loadComponent: () => import('./features/users/components/user-form/user-form.component').then((m) => m.UserFormComponent),
+      },
+      {
         path: 'admin/dashboard',
         canActivate: [analyticsDashboardGuard],
         loadComponent: () => import('./features/admin-dashboard/analytics-dashboard.component').then((m) => m.AnalyticsDashboardComponent),

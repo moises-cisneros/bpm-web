@@ -22,17 +22,17 @@ export class TaskService {
 
   getMyTasks(status?: string): Observable<TaskSummaryResponse[]> {
     const path = status
-      ? `/api/v1/tasks?status=${encodeURIComponent(status)}`
-      : '/api/v1/tasks';
+      ? `/tasks?status=${encodeURIComponent(status)}`
+      : '/tasks';
     return this.api.get<TaskSummaryResponse[]>(path);
   }
 
   getTask(taskId: string): Observable<TaskSummaryResponse> {
-    return this.api.get<TaskSummaryResponse>(`/api/v1/tasks/${taskId}`);
+    return this.api.get<TaskSummaryResponse>(`/tasks/${taskId}`);
   }
 
   completeTask(taskId: string, payload: CompleteTaskRequest): Observable<CompleteTaskResponse> {
-    return this.api.post<CompleteTaskResponse>(`/api/v1/tasks/${taskId}/complete`, payload);
+    return this.api.post<CompleteTaskResponse>(`/tasks/${taskId}/complete`, payload);
   }
 
   listenForNewTasks(): Observable<TaskNotification> {
@@ -49,6 +49,6 @@ export class TaskService {
   }
 
   warmupAvailableTasks(): Observable<unknown[]> {
-    return this.api.get<unknown[]>('/api/v1/tasks/available');
+    return this.api.get<unknown[]>('/tasks/available');
   }
 }

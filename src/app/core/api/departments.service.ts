@@ -10,7 +10,7 @@ export class DepartmentsService {
   private readonly api = inject(ApiService);
 
   getDepartments(): Observable<Department[]> {
-    return this.api.get<unknown>('/api/v1/departments').pipe(
+    return this.api.get<unknown>('/departments').pipe(
       map((payload) => normalizeDepartments(payload)),
     );
   }

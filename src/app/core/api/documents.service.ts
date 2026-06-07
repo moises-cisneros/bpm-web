@@ -8,11 +8,11 @@ export class DocumentsService {
   private readonly api = inject(ApiService);
 
   listByProcess(processInstanceId: string): Observable<DocumentRecord[]> {
-    return this.api.get<DocumentRecord[]>(`/api/v1/documents/process/${processInstanceId}`);
+    return this.api.get<DocumentRecord[]>(`/documents/process/${processInstanceId}`);
   }
 
   getSignedDownloadUrl(documentId: string): Observable<{ url: string }> {
-    return this.api.get<{ url: string }>(`/api/v1/documents/${documentId}/download-url`);
+    return this.api.get<{ url: string }>(`/documents/${documentId}/download-url`);
   }
 
   getAuditLog(filters: {
@@ -29,6 +29,6 @@ export class DocumentsService {
     if (filters.fromDate) params.set('fromDate', filters.fromDate);
     if (filters.toDate) params.set('toDate', filters.toDate);
     const query = params.toString();
-    return this.api.get<DocumentAuditEntry[]>(`/api/v1/documents/audit${query ? `?${query}` : ''}`);
+    return this.api.get<DocumentAuditEntry[]>(`/documents/audit${query ? `?${query}` : ''}`);
   }
 }

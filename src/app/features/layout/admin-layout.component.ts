@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen, LucideUsers, LucidePieChart, LucideFileBarChart, LucideHistory } from '@lucide/angular';
+import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen, LucideUsers, LucidePieChart, LucideFileBarChart, LucideHistory, LucideLampDesk } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
     LucidePieChart,
     LucideFileBarChart,
     LucideHistory,
+    LucideLampDesk
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -73,8 +74,16 @@ import { AuthService } from '../../core/auth/auth.service';
             routerLinkActive="active"
             [attr.title]="isSidebarCollapsed() ? 'Departamentos' : null"
           >
-            <svg lucideUsers aria-hidden="true"></svg>
+            <svg lucideLampDesk aria-hidden="true"></svg>
             <span *ngIf="!isSidebarCollapsed()">Departamentos</span>
+          </a>
+          <a
+            routerLink="/admin/users"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'Funcionarios' : null"
+          >
+            <svg lucideUsers aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Funcionarios</span>
           </a>
           <a
             routerLink="/admin/dashboard"

@@ -8,7 +8,7 @@ export class TasksService {
   private readonly api = inject(ApiService);
 
   warmupAvailableTasks() {
-    return this.api.get<unknown[]>('/api/v1/tasks/available').pipe(
+    return this.api.get<unknown[]>('/tasks/available').pipe(
       catchError(() => of([])),
     );
   }
