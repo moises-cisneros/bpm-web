@@ -149,7 +149,7 @@ features:
         status: TODO
         owner: frontend-team
       - id: WEB-25
-        description: "DocumentListComponent: listado de documentos del trámite con URL firmada de descarga"
+        description: "Drawer lateral (S3): listado de documentos del trámite con URL firmada e iconos mime-type"
         status: TODO
         owner: frontend-team
       - id: WEB-26
@@ -164,6 +164,24 @@ features:
     tasks:
       - id: WEB-27
         description: "AuditLogComponent: tabla filtrable por trámite, usuario, acción y rango de fechas"
+        status: TODO
+        owner: frontend-team
+
+  - id: ff_collaborative_document_editing
+    name: "Edición Colaborativa de Documentos en Tiempo Real (Etherpad)"
+    epic: "Épica 4"
+    flag: "ff_collaborative_document_editing"
+    tasks:
+      - id: WEB-27A
+        description: "Componente Iframe seguro (DomSanitizer) para embeber la sesión de Etherpad"
+        status: TODO
+        owner: frontend-team
+      - id: WEB-27B
+        description: "Renderizar skeletons (accent-flow) mientras se carga el pad"
+        status: TODO
+        owner: frontend-team
+      - id: WEB-27C
+        description: "Sincronizar tema Claro/Oscuro con la interfaz de Etherpad"
         status: TODO
         owner: frontend-team
 
@@ -218,77 +236,38 @@ features:
         description: "PriorityRecommendationComponent: lista de trámites sugeridos para atender primero"
         status: TODO
         owner: frontend-team
--   [ x ]   M a p e o   d e   p e r m i s o s   y   n o d o s   e n   b p m - w e b  
- 
+      - id: WEB-34A
+        description: "Notificaciones Toast para advertir al administrador sobre anomalías procesales"
+        status: TODO
+        owner: frontend-team
+
   # ============================================================
-  # Otras Apicas
+  # ÉPICA 9: Autenticación y Seguridad
   # ============================================================
-  - id: ff_manual_tramite_assignment
-    name: "Inicio y AsignaciA3n Manual de TrAmite"
-    epic: "A%pica 3"
-    flag: "ff_manual_tramite_assignment"
-    tasks:
-      - id: WEB-32
-        description: "Componente nuevo-proceso para selecciA3n de polA-tica"
-        status: TODO
-        owner: frontend-team
-
-  - id: ff_client_tramite_tracking
-    name: "Seguimiento de TrAmite para el Cliente"
-    epic: "A%pica 3"
-    flag: "ff_client_tramite_tracking"
-    tasks:
-      - id: WEB-33
-        description: "Pantalla de seguimiento de trAmite con lA-nea de tiempo"
-        status: TODO
-        owner: frontend-team
-
-  - id: ff_document_permissions_per_node
-    name: "Control de Permisos Documentales por Nodo"
-    epic: "A%pica 4"
-    flag: "ff_document_permissions_per_node"
-    tasks:
-      - id: WEB-34
-        description: "Selector de nivel de permiso en el editor de nodo"
-        status: TODO
-        owner: frontend-team
-
-  - id: ff_collaborative_document_editing
-    name: "EdiciA3n Colaborativa de Documentos en Tiempo Real"
-    epic: "A%pica 4"
-    flag: "ff_collaborative_document_editing"
+  - id: ff_user_lifecycle
+    name: "Gestión Avanzada del Ciclo de Vida del Usuario"
+    epic: "Épica 9"
+    flag: "ff_user_lifecycle"
     tasks:
       - id: WEB-35
-        description: "Embed del editor externo dentro del visor documental"
+        description: "UserAdminComponent: tabla de usuarios con estado Activo/Inactivo y badge de roles"
         status: TODO
         owner: frontend-team
-
-  - id: ff_ai_auto_policy_assignment
-    name: "AutodetecciA3n de PolA-tica de Negocio"
-    epic: "A%pica 6"
-    flag: "ff_ai_auto_policy_assignment"
-    tasks:
       - id: WEB-36
-        description: "Flujo nuevo-proceso en app mA3vil con grabaciA3n de voz"
+        description: "UserDeactivationModalComponent: modal para soft-delete con input para motivo de baja"
         status: TODO
         owner: frontend-team
 
-  - id: ff_ml_predictive_engine
-    name: "Motor Predictivo Inteligente"
-    epic: "A%pica 8"
-    flag: "ff_ml_predictive_engine"
+  - id: ff_task_reassignment
+    name: "Delegación y Reasignación Masiva"
+    epic: "Épica 9"
+    flag: "ff_task_reassignment"
     tasks:
       - id: WEB-37
-        description: "Indicadores visuales de riesgo en dashboard"
+        description: "TaskReassignmentModalComponent: popup al detectar tareas pendientes durante la baja de un usuario"
         status: TODO
         owner: frontend-team
-
-  - id: ff_auth_jwt
-    name: "AutenticaciA3n JWT y Control de Roles"
-    epic: "A%pica 9"
-    flag: "ff_auth_jwt"
-    tasks:
       - id: WEB-38
-        description: "Interceptor HTTP para adjuntar token, guard de rutas"
+        description: "Dropdown de selección múltiple para asignar tareas a otros miembros del mismo departamento"
         status: TODO
         owner: frontend-team

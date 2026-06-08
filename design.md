@@ -236,6 +236,18 @@ showToast(message: string, type: 'success' | 'error' | 'info' | 'warning') {
 }
 ```
 
+### 2.5 Ciclo de Vida de Usuarios y Reasignación de Tareas
+
+**Badges de Estado de Usuario:**
+
+- **Activo:** Badge color verde (`status-done` o similar).
+- **Inactivo (Soft-Deleted):** Badge color gris o rojo atenuado (`text-muted` o `status-error`), para dejar en claro visualmente que la cuenta no tiene acceso pero conserva historial.
+
+**UI de Reasignación Masiva (Modales):**
+
+- Cuando se realiza un Soft-Delete y el usuario tiene tareas, el sistema debe abrir inmediatamente un **Modal de Reasignación** que impida avanzar hasta decidir qué hacer con los trámites en curso.
+- Mostrar una lista de "Sustitutos" filtrados automáticamente por el mismo departamento del usuario saliente, renderizando su avatar y carga actual de trabajo para tomar decisiones informadas.
+
 ---
 
 ## 3. Layout General de la Aplicación

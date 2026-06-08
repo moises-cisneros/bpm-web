@@ -19,7 +19,8 @@
 | Constructor de formularios | Administrador | Definir campos por nodo de política |
 | Dashboard analítico | Administrador | KPIs, cuellos de botella, métricas |
 | Reportes por lenguaje natural | Administrador | Consulta NLP + visualización tabular |
-| Gestión documental | Funcionario | Upload/Download de documentos con control de permisos |
+| Gestión documental y Colaborativa | Funcionario | Upload/Download (S3) y edición colaborativa segura (Etherpad iframe) |
+| Gestión Organizacional | Administrador | Ciclo de vida (Soft-delete) y reasignación masiva de tareas |
 
 ---
 
@@ -59,6 +60,8 @@ bpm-web/
 │   │   │   ├── auth/                         # Feature: Autenticación
 │   │   │   │   ├── login/
 │   │   │   │   │   └── login.component.ts
+│   │   │   │   ├── register/                 # Auto-registro (CLIENTE)
+│   │   │   │   │   └── register.component.ts
 │   │   │   │   └── auth.routes.ts
 │   │   │   │
 │   │   │   ├── policy-designer/              # Feature: Editor de Diagramas (GoJS)
@@ -93,13 +96,16 @@ bpm-web/
 │   │   │   │   └── admin-dashboard.routes.ts
 │   │   │   │
 │   │   │   ├── document-repository/          # Feature: Gestión Documental
-│   │   │   │   ├── document-list/
+│   │   │   │   ├── document-list/            # S3 Drawer view
 │   │   │   │   ├── document-viewer/
+│   │   │   │   ├── etherpad-iframe/          # Edición Colaborativa
 │   │   │   │   └── audit-log/
 │   │   │   │
 │   │   │   └── departments/                  # Feature: Administración Organizacional
 │   │   │       ├── department-list/
-│   │   │       └── department-form/
+│   │   │       ├── department-form/
+│   │   │       ├── user-admin/               # ABM Usuarios y Soft Delete
+│   │   │       └── task-reassignment/        # Modales de reasignación masiva
 │   │   │
 │   │   └── environments/
 │   │       ├── environment.ts
