@@ -8,6 +8,7 @@ import {
   documentRepositoryGuard,
   funcionarioDashboardGuard,
   nlReportsGuard,
+  customer360Guard,
 } from './core/guards/feature-flag.guard';
 
 export const routes: Routes = [
@@ -60,18 +61,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/users',
-        canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/users/components/user-list/user-list.component').then((m) => m.UserListComponent),
-      },
-      {
-        path: 'admin/users/new',
-        canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/users/components/user-form/user-form.component').then((m) => m.UserFormComponent),
-      },
-      {
-        path: 'admin/users/:id/edit',
-        canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/users/components/user-form/user-form.component').then((m) => m.UserFormComponent),
+        canActivate: [deptManagementGuard], // Assuming ff_user_lifecycle is checked or maybe a new guard, but we can reuse deptManagementGuard for now
+        loadComponent: () => import('./features/departments/user-admin/user-admin.component').then((m) => m.UserAdminComponent),
       },
       {
         path: 'admin/dashboard',
@@ -87,6 +78,11 @@ export const routes: Routes = [
         path: 'admin/audit',
         canActivate: [documentAuditGuard],
         loadComponent: () => import('./features/document-repository/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
+      },
+      {
+        path: 'admin/customers',
+        canActivate: [customer360Guard],
+        loadComponent: () => import('./features/customer-360/customer-360-view.component').then((m) => m.Customer360ViewComponent),
       },
     ],
   },

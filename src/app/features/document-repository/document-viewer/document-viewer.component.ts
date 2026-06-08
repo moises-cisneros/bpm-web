@@ -1,20 +1,25 @@
 import { ChangeDetectionStrategy, Component, Input, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import Swal from 'sweetalert2';
+import { EtherpadIframeComponent } from '../etherpad-iframe/etherpad-iframe.component';
+import { ConfirmationDialogService } from '../../../shared/components/confirmation-dialog/confirmation-dialog.service';
 
 export type DocPermission = 'NONE' | 'VIEW_ONLY' | 'VIEW_EDIT' | 'FULL_ACCESS';
 
 @Component({
   standalone: true,
   selector: 'app-document-viewer',
-  imports: [CommonModule],
+  imports: [CommonModule, EtherpadIframeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="viewer">
       @if (permission() !== 'NONE') {
         @if (isEtherpad()) {
-          <iframe [src]="etherpadSafeUrl()" title="Editor Colaborativo"></iframe>
+          <app-etherpad-iframe 
+            [padUrl]="url()" 
+            [userName]="userName" 
+            [readOnly]="permission() === 'VIEW_ONLY'">
+          </app-etherpad-iframe>
         } @else if (isPdf()) {
           <iframe [src]="safeUrl()" title="Visor PDF"></iframe>
         } @else if (isImage()) {
@@ -26,13 +31,15 @@ export type DocPermission = 'NONE' | 'VIEW_ONLY' | 'VIEW_EDIT' | 'FULL_ACCESS';
     </section>
   `,
   styles: [`
-    .viewer { width: 100%; min-height: 420px; background: var(--surface-container-low); border-radius: 12px; overflow: hidden; }
+    .viewer { width: 100%; min-height: 420px; background: var(--surface-container-low); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
     iframe, img { width: 100%; height: 100%; min-height: 420px; border: none; object-fit: contain; }
     p { padding: 16px; color: var(--on-surface-variant); font-family: Inter, sans-serif; }
+    app-etherpad-iframe { flex: 1; display: block; width: 100%; height: 100%; min-height: 420px; }
   `],
 })
 export class DocumentViewerComponent {
   private sanitizer = inject(DomSanitizer);
+  private dialog = inject(ConfirmationDialogService);
 
   @Input({ required: true }) set documentUrl(value: string) {
     this.url.set(value);
@@ -43,12 +50,7 @@ export class DocumentViewerComponent {
   @Input({ required: true }) set documentPermission(value: DocPermission) {
     this.permission.set(value);
     if (value === 'NONE') {
-      Swal.fire({
-        title: 'Acceso Denegado',
-        text: 'No tienes permisos para visualizar este documento.',
-        icon: 'error',
-        confirmButtonText: 'Entendido'
-      });
+      this.dialog.toastError('No tienes permisos para visualizar este documento.');
     }
   }
   @Input() userName: string = 'Funcionario';
@@ -71,16 +73,5 @@ export class DocumentViewerComponent {
 
   safeUrl(): SafeResourceUrl {
     return this.sanitizer.bypassSecurityTrustResourceUrl(this.url());
-  }
-
-  etherpadSafeUrl(): SafeResourceUrl {
-    let finalUrl = this.url();
-    if (this.permission() === 'VIEW_ONLY') {
-      finalUrl += '?readOnly=true&showChat=false';
-    } else if (this.permission() === 'VIEW_EDIT' || this.permission() === 'FULL_ACCESS') {
-      const name = encodeURIComponent(this.userName);
-      finalUrl += `?userName=${name}&showChat=true`;
-    }
-    return this.sanitizer.bypassSecurityTrustResourceUrl(finalUrl);
   }
 }

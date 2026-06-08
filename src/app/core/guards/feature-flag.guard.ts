@@ -26,3 +26,4 @@ export const documentRepositoryGuard = createFeatureFlagGuard('ff_document_repos
 export const documentAuditGuard = createFeatureFlagGuard('ff_document_audit_log');
 export const nlReportsGuard = createFeatureFlagGuard('ff_ai_natural_language_reports');
 export const analyticsDashboardGuard = createFeatureFlagGuard('ff_analytics_dashboard');
+export const customer360Guard = createFeatureFlagGuard('ff_customer_360_view');

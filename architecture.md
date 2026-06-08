@@ -20,6 +20,7 @@
 | Dashboard analítico | Administrador | KPIs, cuellos de botella, métricas |
 | Reportes por lenguaje natural | Administrador | Consulta NLP + visualización tabular |
 | Gestión documental y Colaborativa | Funcionario | Upload/Download (S3) y edición colaborativa segura (Etherpad iframe) |
+| Visión 360 del Cliente | Administrador / Atención | Vista centralizada de clientes y sus trámites con SLA |
 | Gestión Organizacional | Administrador | Ciclo de vida (Soft-delete) y reasignación masiva de tareas |
 
 ---
@@ -91,6 +92,7 @@ bpm-web/
 │   │   │   ├── admin-dashboard/              # Feature: Dashboard Analítico
 │   │   │   │   ├── kpi-overview/
 │   │   │   │   ├── bottleneck-chart/
+│   │   │   │   ├── customer-360-view/        # Visión 360 del Cliente
 │   │   │   │   ├── reports/
 │   │   │   │   │   └── nl-report.component.ts # Reporte por lenguaje natural
 │   │   │   │   └── admin-dashboard.routes.ts

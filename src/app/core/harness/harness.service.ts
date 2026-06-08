@@ -16,6 +16,9 @@ export class HarnessService {
     ff_ai_natural_language_reports: true,
     ff_analytics_dashboard: true,
     ff_ml_predictive_engine: true,
+    ff_customer_360_view: true,
+    ff_user_lifecycle: true,
+    ff_task_reassignment: true,
   };
 
   isEnabled(flag: string): boolean {

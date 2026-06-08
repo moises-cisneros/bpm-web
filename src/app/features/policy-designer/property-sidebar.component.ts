@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { NodePanelComponent } from './node-panel/node-panel.component';
 import type { Department } from '../../shared/models/department.models';
 import type { DecisionType, FormFieldType, FormSchemaField, NodePropertyUpdate, SelectedNodeInfo } from '../../shared/models/designer.models';
-import { AlertsService } from '../../core/ui/alerts.service';
+import { ConfirmationDialogService } from '../../shared/components/confirmation-dialog/confirmation-dialog.service';
 
 type ActionType = 'FORM' | 'UPLOAD_DOCUMENT' | 'REGISTER_DATA' | 'APPROVAL' | 'NOTIFICATION';
 
@@ -386,7 +386,7 @@ export class PropertySidebarComponent {
   ];
 
   @Output() readonly propertyUpdated = new EventEmitter<NodePropertyUpdate>();
-  private readonly alerts = inject(AlertsService);
+  private readonly alerts = inject(ConfirmationDialogService);
 
   readonly validationErrors = computed<string[]>(() => this.validateLocalNode());
   readonly isDirty = computed<boolean>(() => {

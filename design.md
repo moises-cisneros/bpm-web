@@ -248,6 +248,25 @@ showToast(message: string, type: 'success' | 'error' | 'info' | 'warning') {
 - Cuando se realiza un Soft-Delete y el usuario tiene tareas, el sistema debe abrir inmediatamente un **Modal de Reasignación** que impida avanzar hasta decidir qué hacer con los trámites en curso.
 - Mostrar una lista de "Sustitutos" filtrados automáticamente por el mismo departamento del usuario saliente, renderizando su avatar y carga actual de trabajo para tomar decisiones informadas.
 
+### 2.6 Visión 360 del Cliente (Master-Detail)
+
+- **Master-Detail Table:** Implementar una tabla maestra de clientes donde cada fila representa a un usuario registrado. Al expandir la fila (botón de chevron), se despliega una sub-tabla anidada.
+- **Trámites Activos e Históricos:** La sub-tabla debe listar el identificador del trámite, su estado semántico (`PENDING`, `IN_PROGRESS`, `COMPLETED`) y la fecha de finalización esperada SLA (`expected_end_date`).
+- **Estilos y Performance:** Utilizar `var(--bg-surface)` para las filas maestras y `var(--bg-canvas)` para el área expandida del detalle. Aprovechar el patrón Extended Reference para optimizar la carga en tiempo real.
+
+### 2.7 Repositorio Documental AWS S3 (Activity Panel)
+
+- **Panel Integration:** El S3 repository view se integra como un drawer lateral colapsable dentro del `Activity Panel`.
+- **File List Visualization:** Mostrar como lista/grid de tarjetas con iconos según el `mime_type` (PDF, Image, Word). Debe indicar el nombre, upload timestamp (`text-muted`) y permisos de lectura/escritura (e.g. borde `primary-main`).
+- **Audit Trail View:** Al hacer clic en la información del documento, se debe abrir un modal o rotar la tarjeta para mostrar los logs de auditoría inmutables (`document_audit_logs`).
+
+### 2.8 Edición Colaborativa Etherpad (iframe)
+
+- **Seamless iframe Embedding:** El componente Etherpad debe cargarse dentro de un `iframe` que ocupe el 100% del contenedor para evitar scrollbars dobles.
+- **Branding y Skinning:** Configurar el skin para hacer match con el tema activo (Light o Dark). Ocultar el chrome exterior nativo de Etherpad.
+- **Presence Indicators:** Mostrar burbujas de avatares de los usuarios conectados a la sesión de edición usando el color `status-action`.
+- **Loading State:** Mostrar skeleton loaders o un spinner (con color `accent-flow`) mientras el backend aprovisiona la sesión.
+
 ---
 
 ## 3. Layout General de la Aplicación
