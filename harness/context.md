@@ -34,9 +34,12 @@
 | Biblioteca | Versión | Propósito |
 |---|---|---|
 | Angular | 17+ | Framework base (Standalone Components) |
-| @stomp/rx-stomp | 2.x | WebSocket STOMP (diagrama colaborativo + notificaciones) |
-| @stomp/stompjs | 7.x | Dependencia base de rx-stomp |
-| gojs | 3.x | Editor de diagrama de actividades en calles |
+| @stomp/rx-stomp | RxJS | Flujos reactivos de datos |
+| Tailwind CSS | 3.4 | Sistema de utilidades (Sandía Estructural) |
+| Angular Material | 17 | Componentes base (Botones, Tablas, Modales) |
+| GoJS | 3.0 | Editor visual drag-and-drop de políticas |
+| Rx-Stomp / StompJS | - | Cliente WebSocket para comunicación en tiempo real |
+| AWS S3 SDK (JS) | - | Visualización directa de URLs firmadas |
 | sweetalert2 | 11.x | Modales de confirmación, toasts de notificación |
 | lucide-angular | latest | Iconografía consistente y semántica |
 
@@ -74,3 +77,7 @@ export const environment = {
   harnessApiKey: 'dev-harness-key'
 };
 ```
+
+## Restricción de Desarrollo (RNF)
+
+**IMPORTANTE:** Para garantizar la integridad de datos en MongoDB (Schema-on-read), el equipo frontend NO debe iniciar la implementación de funcionalidades sin antes recibir o generar el documento oficial de contrato de API (`api-web.md`). Este documento basado en Swagger/OpenAPI actúa como la única barrera real de validación de datos hacia el backend.
