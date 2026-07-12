@@ -3,7 +3,9 @@ import { NgDiagramService, NgDiagramViewportService, NgDiagramModelService } fro
 import { ThemeService } from '../../core/theme.service';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { SwimlaneService } from '../diagram/swimlanes/swimlane.service';
-import { StorageService } from '../services/storage.service';
+import { PoliciesService } from '../../core/api/policies.service';
+import { ActivatedRoute } from '@angular/router';
+import { mapNgDiagramToBackend } from '../model/diagram-mapper';
 
 @Component({
   selector: 'app-toolbar',
@@ -18,11 +20,24 @@ export class ToolbarComponent {
   private readonly viewport = inject(NgDiagramViewportService);
   private readonly diagram = inject(NgDiagramService);
   private readonly modelService = inject(NgDiagramModelService);
-  readonly storageService = inject(StorageService);
   protected readonly theme = inject(ThemeService);
+  private readonly policiesService = inject(PoliciesService);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly ready = this.diagram.isInitialized;
   protected readonly laying = signal(false);
+
+  private get currentDiagramId(): string | null {
+    // Navigate up to find the :id param from policies/:id/editor
+    let current = this.route;
+    while (current.parent) {
+      if (current.snapshot.paramMap.has('id')) {
+        return current.snapshot.paramMap.get('id');
+      }
+      current = current.parent;
+    }
+    return this.route.snapshot.paramMap.get('id');
+  }
 
   async runLayout(): Promise<void> {
     if (this.laying()) return;
@@ -45,39 +60,39 @@ export class ToolbarComponent {
   saveCurrent(): void {
     if (!this.validateDiagram()) return;
 
-    const currentId = this.storageService.currentDiagramId();
-    const diagrams = this.storageService.savedDiagrams();
-    let name = 'Diagrama Guardado';
-
-    if (currentId) {
-      const current = diagrams.find(d => d.id === currentId);
-      if (current) name = current.name;
-    } else {
-      const inputName = prompt('Nombre para guardar:', 'Nuevo Diagrama');
-      if (!inputName) return;
-      name = inputName;
+    const currentId = this.currentDiagramId;
+    if (!currentId) {
+      alert("No hay una política seleccionada.");
+      return;
     }
+    
+    const mapped = mapNgDiagramToBackend(this.modelService.nodes() as any[], this.modelService.edges() as any[]);
 
-    const id = currentId || Date.now().toString();
-    this.storageService.saveDiagram(id, name, this.modelService.nodes(), this.modelService.edges());
-    alert(`Diagrama '${name}' guardado correctamente.`);
+    this.policiesService.updateDraftPolicyDiagram(currentId, {
+      nodes: mapped.nodes,
+      edges: mapped.edges,
+      isClearAll: false
+    }).subscribe({
+      next: () => alert(`Diagrama guardado en el backend correctamente.`),
+      error: () => alert('Error al guardar el diagrama en el backend.')
+    });
   }
 
   exportCurrent(): void {
     if (!this.validateDiagram()) return;
 
-    const currentId = this.storageService.currentDiagramId();
+    const currentId = this.currentDiagramId;
     if (!currentId) {
       alert("Guarda el diagrama antes de exportar.");
       return;
     }
-    const diagram = this.storageService.savedDiagrams().find(d => d.id === currentId);
-    if (diagram) {
-      // Ensure we export the latest state
-      diagram.nodes = this.modelService.nodes();
-      diagram.edges = this.modelService.edges();
-      this.storageService.exportJson(diagram);
-    }
+    const diagramData = {
+      id: currentId,
+      name: 'Exported Policy',
+      nodes: this.modelService.nodes(),
+      edges: this.modelService.edges()
+    };
+    this.exportJson(diagramData);
   }
 
   private validateDiagram(): boolean {
@@ -96,16 +111,46 @@ export class ToolbarComponent {
     if (!input.files?.length) return;
 
     try {
-      const diagram = await this.storageService.importJson(input.files[0]);
+      const diagram = await this.importJson(input.files[0]);
       this.modelService.deleteNodes(this.modelService.nodes().map(n => n.id));
       this.modelService.deleteEdges(this.modelService.edges().map(e => e.id));
       this.modelService.addNodes(diagram.nodes);
       this.modelService.addEdges(diagram.edges);
-      this.storageService.setCurrentDiagramId(diagram.id);
-      alert(`Diagrama '${diagram.name}' importado correctamente.`);
+      alert(`Diagrama importado correctamente.`);
     } catch (e) {
       alert("Error al importar el archivo JSON.");
     }
     input.value = '';
+  }
+
+  private exportJson(diagram: any): void {
+    if (typeof document === 'undefined') return;
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(diagram, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", `${diagram.name.replace(/\s+/g, '_')}.json`);
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+  }
+
+  private importJson(file: File): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const json = JSON.parse(event.target?.result as string);
+          if (json.nodes && json.edges) {
+            resolve(json);
+          } else {
+            reject(new Error("Invalid diagram format"));
+          }
+        } catch (e) {
+          reject(e);
+        }
+      };
+      reader.onerror = (error) => reject(error);
+      reader.readAsText(file);
+    });
   }
 }

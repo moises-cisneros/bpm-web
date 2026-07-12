@@ -75,6 +75,12 @@ export class PoliciesService {
     );
   }
 
+  updateDraftPolicyDiagram(policyId: string, payload: DiagramUpdatePayload): Observable<unknown> {
+    return this.api.put<unknown>(`/policies/drafts/${policyId}`, payload, {
+      headers: this.buildAuthHeaders(),
+    });
+  }
+
   getPolicyDiagram(policyId: string): Observable<DiagramUpdatePayload> {
     return this.api.get<unknown>(`/policies/${policyId}`).pipe(
       map((payload) => this.normalizeDiagramPayload(payload)),

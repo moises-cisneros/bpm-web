@@ -27,6 +27,18 @@
   }
 }
 
+.sidebar-right {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  border-left: 1px solid var(--ngd-border-color, #e0e0e0);
+
+  app-properties-panel {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 app-bpmn-diagram {
   flex: 1;
 }

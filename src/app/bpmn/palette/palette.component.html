@@ -1,26 +1,4 @@
 <aside class="palette">
-  <!-- Diagram List Section -->
-  <section class="palette__section diagram-list-section">
-    <div class="palette__head" style="padding-bottom: 8px;">
-      <span class="palette__title">Mis Diagramas</span>
-      <button class="btn btn--primary btn--sm" style="padding: 2px 8px; min-width: auto;" (click)="createNew()">+</button>
-    </div>
-    <ul class="list-body">
-      @for (diagram of storageService.savedDiagrams(); track diagram.id) {
-        <li 
-          class="list-item" 
-          [class.active]="storageService.currentDiagramId() === diagram.id"
-          (click)="loadDiagram(diagram)"
-        >
-          <span class="item-name">{{ diagram.name }}</span>
-          <button class="btn-delete" (click)="deleteDiagram(diagram.id, $event)" title="Eliminar">&times;</button>
-        </li>
-      } @empty {
-        <div class="empty-state">No hay diagramas guardados</div>
-      }
-    </ul>
-  </section>
-
   <!-- Palette Section -->
   <div class="palette__head">
     <span class="palette__title">Elements</span>

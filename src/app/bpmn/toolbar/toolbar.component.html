@@ -6,9 +6,9 @@
 
   <div class="toolbar__actions" style="margin-right: auto; margin-left: 20px;">
     <button type="button" class="btn btn--primary" (click)="saveCurrent()" [disabled]="!ready()">
-      Guardar
+      <app-icon name="bpmn-save"></app-icon> Guardar
     </button>
-    <button type="button" class="btn btn--ghost" (click)="exportCurrent()" [disabled]="!ready() || !storageService.currentDiagramId()">
+    <button type="button" class="btn btn--ghost" (click)="exportCurrent()" [disabled]="!ready()">
       Exportar JSON
     </button>
     <label class="btn btn--ghost" style="cursor: pointer;">

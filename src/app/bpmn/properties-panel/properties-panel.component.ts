@@ -1,52 +1,41 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgDiagramSelectionService, NgDiagramModelService, Node } from 'ng-diagram';
 import { BpmnNodeData, SwimlaneData, isSwimlane } from '../model/bpmn.model';
 import { DepartmentsService } from '../../core/api/departments.service';
-import { StorageService } from '../services/storage.service';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 
 @Component({
   selector: 'app-properties-panel',
   standalone: true,
-  imports: [FormsModule, AsyncPipe, DatePipe],
+  imports: [FormsModule, AsyncPipe],
   templateUrl: './properties-panel.component.html',
   styleUrl: './properties-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PropertiesPanelComponent {
   private readonly selectionService = inject(NgDiagramSelectionService);
-  readonly modelService = inject(NgDiagramModelService);
-  readonly storageService = inject(StorageService);
+  protected readonly modelService = inject(NgDiagramModelService);
   private readonly departmentsService = inject(DepartmentsService);
 
-  readonly selectedNode = signal<Node<BpmnNodeData | SwimlaneData> | null>(null);
-  
-  // Computed states
-  readonly isSwimlane = computed(() => isSwimlane(this.selectedNode()));
-  readonly currentDiagram = computed(() => {
-    const id = this.storageService.currentDiagramId();
-    if (!id) return null;
-    return this.storageService.savedDiagrams().find(d => d.id === id);
+  readonly selectedNode = computed(() => {
+    const selected = this.selectionService.selection().nodes;
+    return selected.length > 0 ? selected[0] : null;
   });
-  
-  // Departments observable
-  readonly departments$ = this.departmentsService.getDepartments();
 
-  // Temporary state for the dropdown before pressing "Save"
-  pendingDepartmentId = signal<string>('');
+  readonly isSwimlane = computed(() => {
+    const node = this.selectedNode();
+    return node ? isSwimlane(node) : false;
+  });
+
+  readonly departments$ = this.departmentsService.getDepartments();
+  readonly pendingDepartmentId = signal<string>('');
 
   constructor() {
     effect(() => {
-      const selection = this.selectionService.selection();
-      if (selection.nodes.length === 1) {
-        const node = selection.nodes[0] as Node<BpmnNodeData | SwimlaneData>;
-        this.selectedNode.set(node);
-        if (isSwimlane(node)) {
-           this.pendingDepartmentId.set((node.data as SwimlaneData).departmentId || '');
-        }
-      } else {
-        this.selectedNode.set(null);
+      const node = this.selectedNode();
+      if (node && isSwimlane(node)) {
+        this.pendingDepartmentId.set((node.data as SwimlaneData).departmentId || '');
       }
     }, { allowSignalWrites: true });
   }
@@ -59,14 +48,6 @@ export class PropertiesPanelComponent {
       ...node.data,
       [key]: value
     });
-    
-    this.selectedNode.set({
-      ...node,
-      data: {
-        ...node.data,
-        [key]: value
-      }
-    } as Node<BpmnNodeData | SwimlaneData>);
   }
 
   saveDepartment(departmentsList: any[]): void {
@@ -78,6 +59,7 @@ export class PropertiesPanelComponent {
     
     this.updateProperty('departmentId', depId);
     this.updateProperty('departmentName', department ? department.name : '');
+    this.updateProperty('label', department ? department.name : 'New Lane');
     
     alert('Departamento asignado correctamente a la Swimlane.');
   }
