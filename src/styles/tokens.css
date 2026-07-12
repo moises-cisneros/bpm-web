@@ -81,7 +81,7 @@
   --pool-fill: #f4f7ff;
 }
 
-[data-theme="dark"] {
+html[data-theme="dark"] {
   --bg-canvas:       #0F172A;
   --bg-surface:      #1E293B;
   --grid-line:       #334155;

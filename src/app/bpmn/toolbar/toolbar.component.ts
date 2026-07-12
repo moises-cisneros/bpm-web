@@ -4,7 +4,7 @@ import { ThemeService } from '../../core/theme.service';
 import { IconComponent } from '../../shared/icons/icon.component';
 import { SwimlaneService } from '../diagram/swimlanes/swimlane.service';
 import { PoliciesService } from '../../core/api/policies.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { mapNgDiagramToBackend } from '../model/diagram-mapper';
 
 @Component({
@@ -23,6 +23,7 @@ export class ToolbarComponent {
   protected readonly theme = inject(ThemeService);
   private readonly policiesService = inject(PoliciesService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly ready = this.diagram.isInitialized;
   protected readonly laying = signal(false);
@@ -57,6 +58,11 @@ export class ToolbarComponent {
     this.theme.toggle();
   }
 
+  backToDashboard(): void {
+    // regresar al dashboard
+    this.router.navigate(['/policies']);
+  }
+
   saveCurrent(): void {
     if (!this.validateDiagram()) return;
 
@@ -65,7 +71,7 @@ export class ToolbarComponent {
       alert("No hay una política seleccionada.");
       return;
     }
-    
+
     const mapped = mapNgDiagramToBackend(this.modelService.nodes() as any[], this.modelService.edges() as any[]);
 
     this.policiesService.updateDraftPolicyDiagram(currentId, {

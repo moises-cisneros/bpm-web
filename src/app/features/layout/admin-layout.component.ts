@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen, LucideUsers, LucidePieChart, LucideFileBarChart, LucideHistory, LucideLampDesk, LucideContact2 } from '@lucide/angular';
 import { AuthService } from '../../core/auth/auth.service';
+import { filter } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   standalone: true,
@@ -27,8 +29,8 @@ import { AuthService } from '../../core/auth/auth.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="layout-root" [class.sidebar-collapsed]="isSidebarCollapsed()">
-      <aside class="sidebar glass-panel">
+    <main class="layout-root" [class.sidebar-collapsed]="isSidebarCollapsed()" [class.hide-sidebar]="isEditorRoute()">
+      <aside class="sidebar glass-panel" *ngIf="!isEditorRoute()">
         <div class="brand">
           <button
             type="button"
@@ -125,7 +127,7 @@ import { AuthService } from '../../core/auth/auth.service';
         </nav>
       </aside>
 
-      <section class="content">
+      <section class="content" [class.full-width]="isEditorRoute()">
         <router-outlet></router-outlet>
       </section>
     </main>
@@ -134,6 +136,7 @@ import { AuthService } from '../../core/auth/auth.service';
     `
       .layout-root { min-height: 100vh; display: grid; grid-template-columns: 260px minmax(0, 1fr); background: var(--surface); transition: grid-template-columns 180ms ease; }
       .layout-root.sidebar-collapsed { grid-template-columns: 84px minmax(0, 1fr); }
+      .layout-root.hide-sidebar { grid-template-columns: 1fr; }
       .sidebar { padding: 18px; background: color-mix(in srgb, var(--surface-variant) 80%, transparent); backdrop-filter: blur(24px); box-shadow: 0 8px 32px color-mix(in srgb, var(--on-surface) 12%, transparent); display: flex; flex-direction: column; gap: 18px; }
       .brand { display: flex; flex-direction: column; gap: 6px; }
       .collapse-btn { width: 36px; height: 36px; border: none; border-radius: 10px; background: var(--surface-container-lowest); color: var(--on-surface); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -149,6 +152,7 @@ import { AuthService } from '../../core/auth/auth.service';
       .layout-root.sidebar-collapsed .menu a,
       .layout-root.sidebar-collapsed .menu button { justify-content: center; padding: 10px; }
       .content { background: var(--surface); padding: 12px; }
+      .content.full-width { padding: 0; }
 
       @media (max-width: 900px) {
         .layout-root { grid-template-columns: 1fr; }
@@ -163,6 +167,19 @@ export class AdminLayoutComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   readonly isSidebarCollapsed = signal(this.readSidebarState());
+  readonly isEditorRoute = signal(false);
+
+  constructor() {
+    // Check initial route
+    this.isEditorRoute.set(this.router.url.includes('/editor'));
+    // Listen to route changes
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      takeUntilDestroyed()
+    ).subscribe((event) => {
+      this.isEditorRoute.set(event.urlAfterRedirects.includes('/editor'));
+    });
+  }
 
   async logout(): Promise<void> {
     this.auth.logout();

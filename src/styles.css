@@ -1,6 +1,20 @@
 /* Global styles — token layer first, then the ng-diagram engine stylesheet. */
-@import './tokens.css';
+@import './styles/diagram.css';
 @import 'ng-diagram/styles.css';
+
+@import './styles/tokens.css';
+
+html,
+body {
+	margin: 0;
+	background: var(--surface);
+	color: var(--on-surface);
+	font-family: Inter, sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
 
 /* The diagram host must have an explicit size to render. */
 ng-diagram {
@@ -23,6 +37,7 @@ ng-diagram-node:has(.lane) {
 	min-width: 0 !important;
 	min-height: 0 !important;
 }
+
 
 /* Shared skin for every inline label editor (nodes, lanes, edges) — the
    per-component classes add only sizing and positioning. */

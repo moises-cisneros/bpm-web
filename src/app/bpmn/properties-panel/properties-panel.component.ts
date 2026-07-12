@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgDiagramSelectionService, NgDiagramModelService, Node } from 'ng-diagram';
-import { BpmnNodeData, SwimlaneData, isSwimlane } from '../model/bpmn.model';
+import { BpmnNodeData, SwimlaneData, isSwimlane, TASK_TYPES } from '../model/bpmn.model';
 import { DepartmentsService } from '../../core/api/departments.service';
 import { AsyncPipe } from '@angular/common';
 
@@ -26,6 +26,11 @@ export class PropertiesPanelComponent {
   readonly isSwimlane = computed(() => {
     const node = this.selectedNode();
     return node ? isSwimlane(node) : false;
+  });
+
+  readonly isTask = computed(() => {
+    const node = this.selectedNode();
+    return node ? TASK_TYPES.includes(node.type as any) : false;
   });
 
   readonly departments$ = this.departmentsService.getDepartments();
@@ -57,9 +62,12 @@ export class PropertiesPanelComponent {
     const depId = this.pendingDepartmentId();
     const department = departmentsList.find(d => d.id === depId);
     
-    this.updateProperty('departmentId', depId);
-    this.updateProperty('departmentName', department ? department.name : '');
-    this.updateProperty('label', department ? department.name : 'New Lane');
+    this.modelService.updateNodeData(node.id, {
+      ...node.data,
+      departmentId: depId,
+      departmentName: department ? department.name : '',
+      label: department ? department.name : 'New Lane'
+    });
     
     alert('Departamento asignado correctamente a la Swimlane.');
   }
