@@ -1,0 +1,28 @@
+<header class="toolbar">
+  <div class="toolbar__brand">
+    <span class="toolbar__logo" aria-hidden="true"></span>
+    <span class="toolbar__name">FlowGo BPM</span>
+  </div>
+
+  <div class="toolbar__actions">
+    <button type="button" class="btn btn--ghost" (click)="fit()" [disabled]="!ready()" title="Zoom to fit">
+      <app-icon name="fit" />
+      Fit
+    </button>
+
+    <button type="button" class="btn btn--primary" (click)="runLayout()" [disabled]="!ready() || laying()"
+      title="Auto-arrange lanes and their contents">
+      <app-icon name="layout" />
+      {{ laying() ? 'Laying out…' : 'Layout' }}
+    </button>
+
+    <button type="button" class="btn btn--ghost btn--icon" (click)="toggleTheme()"
+      [title]="theme.theme() === 'dark' ? 'Switch to light' : 'Switch to dark'">
+      @if (theme.theme() === 'dark') {
+      <app-icon name="sun" />
+      } @else {
+      <app-icon name="moon" />
+      }
+    </button>
+  </div>
+</header>
