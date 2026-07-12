@@ -52,6 +52,10 @@ export type BpmnEdgeKind = (typeof BpmnEdgeKind)[keyof typeof BpmnEdgeKind];
 
 export interface BpmnNodeData {
   label: string;
+  instrucciones?: string;
+  tiempoEstimado?: string;
+  responsable?: string;
+  documentosRequeridos?: string;
   [key: string]: unknown;
 }
 
@@ -60,6 +64,12 @@ export interface SwimlaneData {
   label: string;
   /** Vertical stacking order (0 = topmost lane). Drives arrangement. */
   order: number;
+  departmentId?: string;
+  departmentName?: string;
+  instrucciones?: string;
+  tiempoEstimado?: string;
+  responsable?: string;
+  documentosRequeridos?: string;
   [key: string]: unknown;
 }
 

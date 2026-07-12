@@ -39,7 +39,7 @@ export class DiagramComponent {
   private readonly groups = inject(NgDiagramGroupsService);
   private readonly swimlanes = inject(SwimlaneService);
 
-  protected readonly model$ = initializeModel(seedModel());
+  protected readonly model$ = initializeModel({ nodes: [], edges: [] });
   protected readonly config = buildDiagramConfig((lane) => this.swimlanes.laneMinSize(lane));
 
   protected readonly nodeTemplateMap = new NgDiagramNodeTemplateMap([

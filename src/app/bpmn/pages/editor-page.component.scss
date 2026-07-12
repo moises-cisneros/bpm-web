@@ -14,3 +14,19 @@
   min-height: 0;
   display: flex;
 }
+
+.sidebar-left {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  border-right: 1px solid var(--ngd-border-color, #e0e0e0);
+
+  app-palette {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+app-bpmn-diagram {
+  flex: 1;
+}

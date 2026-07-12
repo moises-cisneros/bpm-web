@@ -6,6 +6,7 @@ import { ElkLayoutService } from '../diagram/layout/elk-layout.service';
 import { SwimlaneService } from '../diagram/swimlanes/swimlane.service';
 import { PaletteComponent } from '../palette/palette.component';
 import { ToolbarComponent } from '../toolbar/toolbar.component';
+import { PropertiesPanelComponent } from '../properties-panel/properties-panel.component';
 
 /**
  * The routed editor shell. It is the lowest common ancestor of the toolbar,
@@ -16,7 +17,7 @@ import { ToolbarComponent } from '../toolbar/toolbar.component';
 @Component({
   selector: 'app-editor-page',
   standalone: true,
-  imports: [ToolbarComponent, PaletteComponent, DiagramComponent],
+  imports: [ToolbarComponent, PaletteComponent, DiagramComponent, PropertiesPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideNgDiagram(), ElkLayoutService, SwimlaneService],
   templateUrl: './editor-page.component.html',

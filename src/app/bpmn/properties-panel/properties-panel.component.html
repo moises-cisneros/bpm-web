@@ -1,0 +1,77 @@
+@if (selectedNode(); as node) {
+<div class="properties-panel">
+  <h3>{{ isSwimlane() ? 'Propiedades (Swimlane)' : 'Propiedades (Nodo)' }}</h3>
+
+  <div class="form-group">
+    <label>ID</label>
+    <input type="text" [value]="node.id" disabled>
+  </div>
+
+  <div class="form-group">
+    <label>Tipo</label>
+    <input type="text" [value]="node.type" disabled>
+  </div>
+
+  <div class="form-group">
+    <label>Nombre</label>
+    <input type="text" [ngModel]="node.data.label" (ngModelChange)="updateProperty('label', $event)">
+  </div>
+
+  @if (isSwimlane()) {
+  <div class="form-group">
+    <label>Departamento</label>
+    @if (departments$ | async; as departments) {
+    <select [ngModel]="pendingDepartmentId()" (ngModelChange)="pendingDepartmentId.set($event)">
+      <option value="">-- Seleccionar --</option>
+      @for (dep of departments; track dep.id) {
+      <option [value]="dep.id">{{ dep.name }}</option>
+      }
+    </select>
+    <button class="btn btn--primary" style="margin-top: 8px;" (click)="saveDepartment(departments)">Asignar
+      Departamento</button>
+    } @else {
+    <p class="loading-text">Cargando departamentos...</p>
+    }
+  </div>
+  } @else {
+  <!-- Normal Node Properties -->
+  <div class="form-group">
+    <label>Instrucciones</label>
+    <textarea [ngModel]="node.data['instrucciones'] || ''"
+      (ngModelChange)="updateProperty('instrucciones', $event)"></textarea>
+  </div>
+
+  <div class="form-group">
+    <label>Tiempo Estimado</label>
+    <input type="text" [ngModel]="node.data['tiempoEstimado'] || ''"
+      (ngModelChange)="updateProperty('tiempoEstimado', $event)">
+  </div>
+
+  <div class="form-group">
+    <label>Responsable</label>
+    <input type="text" [ngModel]="node.data['responsable'] || ''"
+      (ngModelChange)="updateProperty('responsable', $event)">
+  </div>
+
+  <div class="form-group">
+    <label>Documentos Requeridos</label>
+    <input type="text" placeholder="Ej: DNI, Factura" [ngModel]="node.data['documentosRequeridos'] || ''"
+      (ngModelChange)="updateProperty('documentosRequeridos', $event)">
+  </div>
+  }
+</div>
+} @else {
+<div class="properties-panel empty">
+  @if (currentDiagram(); as diagram) {
+  <h3>{{ diagram.name }}</h3>
+  <div class="stats">
+    <p><strong>Nodos:</strong> {{ modelService.nodes().length }}</p>
+    <p><strong>Conexiones:</strong> {{ modelService.edges().length }}</p>
+    <p><strong>Última mod:</strong> {{ diagram.updatedAt | date:'medium' }}</p>
+  </div>
+  <p style="margin-top: 20px; font-size: 12px;">Selecciona un elemento en el diagrama para ver sus propiedades.</p>
+  } @else {
+  <p>Selecciona un elemento para ver y editar sus propiedades.</p>
+  }
+</div>
+}
