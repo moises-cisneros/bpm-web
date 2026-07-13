@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { TaskService } from '../services/task.service';
@@ -24,7 +24,10 @@ import type { DynamicFormSchema } from '../../../shared/models/form-schema.model
     <section class="page">
       <header>
         <a routerLink="/funcionario">← Volver</a>
-        <h1>{{ task()?.actionDescription ?? 'Detalle de tarea' }}</h1>
+        <div class="header-content">
+          <h1>{{ task()?.actionDescription ?? 'Detalle de tarea' }}</h1>
+          <button type="button" class="btn-unclaim" (click)="unclaimTask()">Devolver a la bandeja</button>
+        </div>
       </header>
 
       @if (formSchema()) {
@@ -52,11 +55,14 @@ import type { DynamicFormSchema } from '../../../shared/models/form-schema.model
     header { margin-bottom: 16px; }
     .voice-panel { margin-top: 20px; padding: 12px; border-radius: 10px; background: var(--surface-container-low); }
     button { border: none; border-radius: 8px; padding: 10px 14px; background: var(--primary); color: var(--surface-container-lowest); cursor: pointer; }
+    .btn-unclaim { background: var(--surface-container-high); color: var(--on-surface); font-weight: 600; margin-left: auto; }
+    .header-content { display: flex; align-items: center; justify-content: space-between; }
     .error { color: var(--error); }
   `],
 })
 export class ProcessDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly tasks = inject(TaskService);
   private readonly analytics = inject(AnalyticsService);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,6 +95,17 @@ export class ProcessDetailComponent implements OnInit {
 
   async completeTask(formData: Record<string, string>): Promise<void> {
     await firstValueFrom(this.tasks.completeTask(this.taskId, { formData }));
+    await this.router.navigate(['/funcionario']);
+  }
+
+  async unclaimTask(): Promise<void> {
+    if (!window.confirm('¿Estás seguro de devolver esta tarea a la bandeja? Ya no estará asignada a ti.')) return;
+    try {
+      await firstValueFrom(this.tasks.unclaimTask(this.taskId));
+      await this.router.navigate(['/funcionario']);
+    } catch (e) {
+      alert('Error al devolver la tarea a la bandeja.');
+    }
   }
 
   async toggleRecording(): Promise<void> {

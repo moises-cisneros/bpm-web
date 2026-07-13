@@ -24,7 +24,7 @@ interface ReassignmentMapping {
     <div class="modal-content" role="dialog" aria-modal="true">
       <h3>Reasignación de Tareas</h3>
       <p class="description">
-        El usuario <strong>{{ user?.nombre }}</strong> tiene {{ pendingTasks().length }} tareas pendientes. 
+        El usuario <strong>{{ user?.firstName }} {{ user?.lastName }}</strong> tiene {{ pendingTasks().length }} tareas pendientes. 
         Asígnalas a otros miembros del departamento antes de proceder con la desactivación.
       </p>
 

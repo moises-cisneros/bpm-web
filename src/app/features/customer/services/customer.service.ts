@@ -7,20 +7,15 @@ export interface CustomerProcess {
   policyName: string;
   status: string; // 'EN_PROCESO', 'PENDIENTE', 'TERMINADA'
   expectedEndDate: string;
-  funcionarioAsignado: {
-    id: string;
-    nombre: string;
-    apellido: string;
-    correo: string;
-  } | null;
+  assignedOfficialName: string | null;
 }
 
 export interface Customer {
   id: string;
-  nombre: string;
-  apellido: string;
-  correo: string;
-  telefono: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
   tramites: CustomerProcess[];
 }
 
@@ -29,7 +24,7 @@ export class CustomerService {
   private readonly http = inject(HttpClient);
 
   getCustomers(): Observable<Customer[]> {
-    return this.http.get<Customer[]>('/api/v1/customers/processes');
+    return this.http.get<Customer[]>('/api/v1/customers');
   }
 
   getCustomerProcesses(customerId: string): Observable<CustomerProcess[]> {

@@ -33,6 +33,18 @@ export class PoliciesService {
     );
   }
 
+  getSharedPolicies(): Observable<PolicySummary[]> {
+    return this.api.get<unknown>('/policies/shared').pipe(
+      map((payload) => normalizePolicies(payload)),
+    );
+  }
+
+  getMyPolicies(): Observable<PolicySummary[]> {
+    return this.api.get<unknown>('/policies/me').pipe(
+      map((payload) => normalizePolicies(payload)),
+    );
+  }
+
   createPolicy(payload: CreatePolicyRequest): Observable<PolicySummary | null> {
     return this.api.post<unknown>('/policies', payload).pipe(
       map((response) => normalizePolicy(response)),
@@ -43,6 +55,20 @@ export class PoliciesService {
     return this.api.put<unknown>(`/policies/${policyId}/metadata`, payload).pipe(
       map((response) => normalizePolicy(response)),
     );
+  }
+
+  clonePolicy(policyId: string): Observable<PolicySummary | null> {
+    return this.api.post<unknown>(`/policies/${policyId}/clone`, {}, {
+      headers: this.buildAuthHeaders(),
+    }).pipe(
+      map((response) => normalizePolicy(response)),
+    );
+  }
+
+  updateCollaborators(policyId: string, payload: { userId: string }): Observable<unknown> {
+    return this.api.put<unknown>(`/policies/${policyId}/collaborators`, payload, {
+      headers: this.buildAuthHeaders(),
+    });
   }
 
   deletePolicy(policyId: string): Observable<unknown> {

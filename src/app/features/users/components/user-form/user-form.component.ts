@@ -24,14 +24,14 @@ export class UserFormComponent {
   readonly cancel = output<void>();
 
   readonly form = this.fb.group({
-    nombre: ['', Validators.required],
-    apellido: ['', Validators.required],
-    correo: ['', [Validators.required, Validators.pattern('^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$')]],
-    telefono: [''],
-    rol: ['Funcionario', Validators.required],
-    departamentoId: [null as string | null],
-    contrasena: [''],
-    estado: ['ACTIVO']
+    firstName: ['', Validators.required],
+    lastName: ['', Validators.required],
+    email: ['', [Validators.required, Validators.pattern('^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$')]],
+    phone: [''],
+    role: ['ROLE_FUNCIONARIO', Validators.required],
+    departmentId: [null as string | null],
+    password: [''],
+    isActive: [true]
   });
 
   constructor() {
@@ -39,21 +39,21 @@ export class UserFormComponent {
       const data = this.initialData();
       if (data) {
         this.form.patchValue({
-          nombre: data.nombre,
-          apellido: data.apellido,
-          correo: data.correo,
-          telefono: data.telefono,
-          rol: data.rol,
-          departamentoId: data.departamento?.id ?? null,
-          estado: data.estado
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          phone: data.phone,
+          role: data.role,
+          departmentId: data.department?.deptId ?? null,
+          isActive: data.isActive
         });
         
         // Make password not required if editing
-        this.form.get('contrasena')?.clearValidators();
-        this.form.get('contrasena')?.updateValueAndValidity();
+        this.form.get('password')?.clearValidators();
+        this.form.get('password')?.updateValueAndValidity();
       } else {
-        this.form.get('contrasena')?.setValidators(Validators.required);
-        this.form.get('contrasena')?.updateValueAndValidity();
+        this.form.get('password')?.setValidators(Validators.required);
+        this.form.get('password')?.updateValueAndValidity();
       }
     });
   }

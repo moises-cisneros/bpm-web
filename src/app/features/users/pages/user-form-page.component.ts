@@ -70,14 +70,14 @@ export class UserFormPageComponent implements OnInit {
 
     if (this.isEdit() && this.userId) {
       const updatePayload: UpdateUserRequest = {
-        nombre: payload.nombre,
-        apellido: payload.apellido,
-        correo: payload.correo,
-        telefono: payload.telefono,
-        contrasena: payload.contrasena || undefined,
-        rol: payload.rol,
-        estado: payload.estado,
-        departamentoId: payload.departamentoId
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        email: payload.email,
+        phone: payload.phone,
+        password: payload.password || undefined,
+        role: payload.role,
+        isActive: payload.isActive,
+        departmentId: payload.departmentId
       };
       this.userService.updateUser(this.userId, updatePayload).subscribe({
         next: () => this.finishSave(),
@@ -85,13 +85,13 @@ export class UserFormPageComponent implements OnInit {
       });
     } else {
       const createPayload: CreateUserRequest = {
-        nombre: payload.nombre,
-        apellido: payload.apellido,
-        correo: payload.correo,
-        telefono: payload.telefono,
-        contrasena: payload.contrasena,
-        rol: payload.rol,
-        estado: 'ACTIVO' // Siempre activo al crear
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        email: payload.email,
+        phone: payload.phone,
+        password: payload.password,
+        role: payload.role,
+        isActive: true // Siempre activo al crear
       };
       this.userService.createUser(createPayload).subscribe({
         next: () => this.finishSave(),

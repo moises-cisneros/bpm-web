@@ -13,7 +13,8 @@ import {  AdminUserRecord  } from '../../../departments/services/user-admin.serv
     <div class="modal-content" role="dialog" aria-modal="true">
       <h3>Desactivar Usuario</h3>
       <p class="description">
-        Estás a punto de desactivar a <strong>{{ user?.nombre }} {{ user?.apellido }}</strong>.
+        Estás a punto de desactivar a <strong>{{ user?.firstName }} {{ user?.lastName }}</strong>.
+        Esto evitará que pueda iniciar sesión o que se le asignen nuevos trámites.
         @if (user?.pendingTasksCount) {
           <br><span class="warning-text">Atención: Este usuario tiene {{ user?.pendingTasksCount }} tarea(s) pendiente(s). Deberás reasignarlas.</span>
         }

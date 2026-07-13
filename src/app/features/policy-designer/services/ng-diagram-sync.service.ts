@@ -5,6 +5,7 @@ import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { PoliciesService } from '../../policies/services/policies.service';
 import { DiagramSyncService } from '../../../core/stomp/diagram-sync.service';
 import { mapBackendToNgDiagram, mapNgDiagramToBackend } from '../models/diagram-mapper';
+import { SwimlaneService } from '../components/canvas/swimlanes/swimlane.service';
 import type { BpmnNode, BpmnEdge } from '../models/bpmn.model';
 import type { DiagramUpdatePayload } from '../../../shared/models/realtime.models';
 
@@ -19,6 +20,7 @@ export class NgDiagramSyncService {
   private readonly modelService = inject(NgDiagramModelService);
   private readonly diagramService = inject(NgDiagramService);
   private readonly injector = inject(Injector);
+  private readonly swimlanes = inject(SwimlaneService);
 
   readonly isReadOnly = signal<boolean>(false);
   readonly bootstrapError = signal<string | null>(null);
@@ -72,6 +74,11 @@ export class NgDiagramSyncService {
       this.modelService.addNodes(mapped.nodes);
       this.modelService.addEdges(mapped.edges);
     }, { waitForMeasurements: false });
+
+    // Auto-layout elements if they are completely unarranged
+    if (mapped.nodes.length > 0 && mapped.nodes.every(n => n.position?.x === 0 && n.position?.y === 0)) {
+      setTimeout(() => this.swimlanes.runLayout(), 50); // slight delay to allow rendering before measuring
+    }
   }
 
   private async clearDiagram() {

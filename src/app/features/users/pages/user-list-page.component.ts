@@ -72,9 +72,8 @@ export class UserListPageComponent implements OnInit {
       error: () => {
         // Fallback for dev if no API
         this.users.set([
-          { id: '1', nombre: 'Ana', apellido: 'Gomez', correo: 'ana@flowgov.com', telefono: '12345678', departamento: { id: 'd1', nombre: 'RRHH' }, rol: 'Administrador', estado: 'ACTIVO', pendingTasksCount: 0 },
-          { id: '2', nombre: 'Luis', apellido: 'Perez', correo: 'luis@flowgov.com', telefono: '87654321', departamento: { id: 'd2', nombre: 'IT' }, rol: 'Funcionario', estado: 'ACTIVO', pendingTasksCount: 3 },
-          { id: '3', nombre: 'Maria', apellido: 'Rojas', correo: 'maria@flowgov.com', telefono: '11111111', departamento: { id: 'd1', nombre: 'RRHH' }, rol: 'Funcionario', estado: 'INACTIVO', pendingTasksCount: 0 }
+          { id: '1', firstName: 'Ana', lastName: 'Gomez', email: 'ana@bpm.com', phone: '123', department: null, role: 'ROLE_ADMIN', isActive: true, pendingTasksCount: 0 },
+          { id: '2', firstName: 'Luis', lastName: 'Perez', email: 'luis@bpm.com', phone: '123', department: null, role: 'ROLE_FUNCIONARIO', isActive: true, pendingTasksCount: 0 }
         ]);
         this.loading.set(false);
       }
@@ -115,7 +114,7 @@ export class UserListPageComponent implements OnInit {
   }
 
   async reactivateUser(user: AdminUserRecord): Promise<void> {
-    const confirmed = await this.dialogService.confirmImpactChange(`¿Deseas reactivar al usuario ${user.nombre}?`);
+    const confirmed = await this.dialogService.confirmImpactChange(`¿Deseas reactivar al usuario ${user.firstName}?`);
     if (confirmed) {
       this.userService.reactivateUser(user.id).subscribe({
         next: () => {

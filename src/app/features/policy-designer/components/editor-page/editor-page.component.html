@@ -1,9 +1,7 @@
 @if (isBrowser) {
   <div class="editor">
-    <app-toolbar />
-    
     @if (policyId()) {
-      <app-collaboration-indicator [policyId]="policyId()!"></app-collaboration-indicator>
+      <app-toolbar [policyId]="policyId()!" />
     }
 
     <div class="editor__body">

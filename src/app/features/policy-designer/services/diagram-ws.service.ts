@@ -22,13 +22,13 @@ export class DiagramWsService {
   private readonly presenceColors = ['#1A73E8', '#137333', '#B06000', '#C5221F', '#475569'];
 
   onDiagramChanges(policyId: string): Observable<DiagramEvent> {
-    return this.stomp.watch(`/topic/policy/${policyId}`).pipe(
+    return this.stomp.watch(`/topic/diagram/${policyId}`).pipe(
       map((message) => JSON.parse(message.body) as DiagramEvent),
     );
   }
 
   onPresenceChanges(policyId: string): Observable<CollaboratorPresence[]> {
-    return this.stomp.watch(`/topic/policy/${policyId}/presence`).pipe(
+    return this.stomp.watch(`/topic/presence/${policyId}`).pipe(
       map((message) => {
         const parsed = JSON.parse(message.body) as { collaborators?: CollaboratorPresence[] };
         return Array.isArray(parsed.collaborators) ? parsed.collaborators : [];
@@ -37,11 +37,11 @@ export class DiagramWsService {
   }
 
   publishDiagramEvent(policyId: string, event: DiagramEvent): void {
-    this.stomp.publish(`/app/diagram/${policyId}`, JSON.stringify(event));
+    this.stomp.publish(`/app/diagram/${policyId}/update`, JSON.stringify(event));
   }
 
   publishPresence(policyId: string, userId: string, userName: string): void {
-    this.stomp.publish(`/app/diagram/${policyId}/presence`, JSON.stringify({ userId, userName }));
+    this.stomp.publish(`/app/presence/${policyId}`, JSON.stringify({ userId, userName }));
   }
 
   assignPresenceColor(index: number): string {

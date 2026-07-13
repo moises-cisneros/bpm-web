@@ -22,28 +22,28 @@
             </thead>
             <tbody>
               @for (user of users(); track user.id) {
-                <tr [class.inactive]="user.estado === 'INACTIVO' || user.estado === 'Inactivo' || !user.estado">
-                  <td class="font-medium">{{ user.nombre }} {{ user.apellido }}</td>
-                  <td>{{ user.correo }}</td>
-                  <td>{{ user.telefono || '—' }}</td>
+                <tr [class.inactive]="!user.isActive">
+                  <td class="font-medium">{{ user.firstName }} {{ user.lastName }}</td>
+                  <td>{{ user.email }}</td>
+                  <td>{{ user.phone || '—' }}</td>
                   <td>
-                    @if (user.departamento) {
-                      <span class="dept-badge">{{ user.departamento.nombre }}</span>
+                    @if (user.department) {
+                      <span class="dept-badge">{{ user.department.name }}</span>
                     } @else {
                       <span class="empty-state">Sin departamento</span>
                     }
                   </td>
                   <td>
-                    <span class="role-badge">{{ user.rol }}</span>
+                    <span class="role-badge">{{ user.role }}</span>
                   </td>
                   <td>
-                    <span class="status-badge" [class.active]="user.estado === 'ACTIVO' || user.estado === 'Activo'">
-                      {{ user.estado === 'ACTIVO' || user.estado === 'Activo' ? 'Activo' : 'Inactivo' }}
+                    <span class="status-badge" [class.active]="user.isActive">
+                      {{ user.isActive ? 'Activo' : 'Inactivo' }}
                     </span>
                   </td>
                   <td class="actions">
                     <button class="btn-edit" (click)="edit.emit(user)">Editar</button>
-                    @if (user.estado === 'ACTIVO' || user.estado === 'Activo') {
+                    @if (user.isActive) {
                       <button class="btn-danger" (click)="deactivate.emit(user)">Desactivar</button>
                     } @else {
                       <button class="btn-ghost" (click)="reactivate.emit(user)">Reactivar</button>

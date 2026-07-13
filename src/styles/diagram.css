@@ -124,115 +124,59 @@
   --prim-blue-500: #1096e7;
 }
 
-/* ============================================================================
-   TIER 2 · SEMANTIC — light theme (default).
-   ========================================================================== */
 :root,
-html[data-theme='light'] {
-  --c-bg: var(--prim-gray-300);
-  --c-surface: var(--prim-gray-200);
-  --c-surface-2: var(--prim-gray-100);
-  --c-surface-3: var(--prim-gray-300);
-  --c-canvas: var(--prim-gray-200);
+html[data-theme='light'],
+html[data-theme='dark'] {
+  --c-bg: var(--bg-canvas);
+  --c-surface: var(--bg-surface);
+  --c-surface-2: var(--bg-surface);
+  --c-surface-3: var(--bg-canvas);
+  --c-canvas: var(--bg-canvas);
 
-  --c-field-bg: var(--prim-gray-100);
-  --c-border: var(--prim-gray-400);
-  --c-border-strong: var(--prim-gray-450);
-  --c-divider: var(--prim-gray-300);
+  --c-field-bg: var(--bg-surface);
+  --c-border: var(--border-element);
+  --c-border-strong: var(--text-muted);
+  --c-divider: var(--grid-line);
 
-  --c-text: var(--prim-gray-800);
-  --c-text-2: var(--prim-gray-600);
-  --c-text-3: var(--prim-gray-500);
-  --c-text-inv: var(--prim-gray-100);
+  --c-text: var(--text-primary);
+  --c-text-2: var(--text-muted);
+  --c-text-3: var(--text-muted);
+  --c-text-inv: var(--bg-surface);
 
   /* Brand */
-  --c-brand: var(--prim-purple-500);
-  --c-brand-hover: var(--prim-purple-600);
-  --c-brand-tint: var(--prim-purple-500-16);
-  --c-on-brand: var(--prim-gray-100);
+  --c-brand: var(--primary-main);
+  --c-brand-hover: var(--primary-main);
+  --c-brand-tint: var(--primary-main);
+  --c-on-brand: var(--bg-surface);
 
-  /* Accent (lime) */
-  --c-accent: var(--prim-lime-600);
-  --c-accent-strong: var(--prim-lime-700);
-  --c-on-accent: var(--prim-gray-900);
+  /* Accent (lime -> accent-flow) */
+  --c-accent: var(--accent-flow);
+  --c-accent-strong: var(--accent-flow);
+  --c-on-accent: var(--bg-surface);
 
-  --c-focus-ring: var(--prim-purple-500-40);
-  --c-node-hover: var(--prim-gray-900-5);
+  --c-focus-ring: var(--primary-main);
+  --c-node-hover: var(--node-hover);
 
-  /* BPMN element palette (domain colors) */
-  --c-bpmn-event-start: var(--prim-green-500);
-  --c-bpmn-event-end: var(--prim-red-500);
-  --c-bpmn-task: var(--prim-blue-500);
-  --c-bpmn-gateway: var(--prim-amber-500);
-  --c-bpmn-node-fill: var(--prim-gray-100);
-  --c-bpmn-node-stroke: var(--prim-gray-600);
-  --c-bpmn-node-text: var(--prim-gray-800);
+  /* BPMN element palette (mapped to status tokens) */
+  --c-bpmn-event-start: var(--status-trigger);
+  --c-bpmn-event-end: var(--status-error);
+  --c-bpmn-task: var(--status-action);
+  --c-bpmn-gateway: var(--status-logic);
+  --c-bpmn-node-fill: var(--bg-surface);
+  --c-bpmn-node-stroke: var(--border-element);
+  --c-bpmn-node-text: var(--text-primary);
 
   /* Swimlane */
-  --c-lane-header: var(--prim-gray-300);
-  --c-lane-header-text: var(--prim-gray-700);
-  --c-lane-body: rgba(255, 255, 255, 0.35);
-  --c-lane-border: var(--prim-gray-450);
+  --c-lane-header: var(--bg-surface);
+  --c-lane-header-text: var(--text-primary);
+  --c-lane-body: rgba(255, 255, 255, 0.05);
+  --c-lane-border: var(--grid-line);
 
   /* Edges */
-  --c-edge: var(--prim-gray-600);
-  --c-edge-message: var(--prim-purple-500);
-  --c-edge-association: var(--prim-gray-500);
+  --c-edge: var(--text-muted);
+  --c-edge-message: var(--primary-main);
+  --c-edge-association: var(--text-muted);
 
-  --sh-sm: 0 1px 2px rgba(17, 24, 39, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-  --sh-md: 0 6px 20px rgba(17, 24, 39, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
-}
-
-/* ============================================================================
-   TIER 2 · SEMANTIC — dark theme. Synergy Codes is dark-first: graphite chrome,
-   near-black canvas, vivid purple + lime accents.
-   ========================================================================== */
-html[data-theme='dark'] {
-  --c-bg: var(--prim-gray-900);
-  --c-surface: var(--prim-gray-800);
-  --c-surface-2: var(--prim-gray-700);
-  --c-surface-3: var(--prim-gray-650);
-  --c-canvas: var(--prim-gray-800);
-
-  --c-field-bg: var(--prim-gray-900);
-  --c-border: var(--prim-gray-650);
-  --c-border-strong: var(--prim-gray-600);
-  --c-divider: var(--prim-gray-700);
-
-  --c-text: var(--prim-gray-100);
-  --c-text-2: var(--prim-gray-400);
-  --c-text-3: var(--prim-gray-500);
-  --c-text-inv: var(--prim-gray-900);
-
-  --c-brand: var(--prim-purple-400);
-  --c-brand-hover: var(--prim-purple-300);
-  --c-brand-tint: var(--prim-purple-500-16);
-  --c-on-brand: var(--prim-gray-100);
-
-  --c-accent: var(--prim-lime-500);
-  --c-accent-strong: var(--prim-lime-400);
-  --c-on-accent: var(--prim-gray-900);
-
-  --c-focus-ring: var(--prim-purple-500-40);
-  --c-node-hover: var(--prim-gray-100-5);
-
-  --c-bpmn-event-start: var(--prim-green-500);
-  --c-bpmn-event-end: var(--prim-red-500);
-  --c-bpmn-task: var(--prim-blue-500);
-  --c-bpmn-gateway: var(--prim-amber-500);
-  --c-bpmn-node-fill: var(--prim-gray-700);
-  --c-bpmn-node-stroke: var(--prim-gray-450);
-  --c-bpmn-node-text: var(--prim-gray-100);
-
-  --c-lane-header: var(--prim-gray-700);
-  --c-lane-header-text: var(--prim-gray-300);
-  --c-lane-body: rgba(255, 255, 255, 0.02);
-  --c-lane-border: var(--prim-gray-600);
-
-  --c-edge: var(--prim-gray-450);
-  --c-edge-message: var(--prim-purple-300);
-  --c-edge-association: var(--prim-gray-500);
-
-  --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.4);
-  --sh-md: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --sh-sm: var(--shadow-sm);
+  --sh-md: var(--shadow-md);
 }

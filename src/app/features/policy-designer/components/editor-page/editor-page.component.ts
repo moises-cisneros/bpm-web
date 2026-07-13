@@ -10,17 +10,14 @@ import { ToolbarComponent } from '../toolbar/toolbar.component';
 import { PropertiesPanelComponent } from '../properties-panel/properties-panel.component';
 import { NgDiagramSyncService } from '../../services/ng-diagram-sync.service';
 import { Subject, takeUntil } from 'rxjs';
-import { CollaborationIndicatorComponent } from '../collaboration-indicator/collaboration-indicator.component';
-
 @Component({
   selector: 'app-editor-page',
   standalone: true,
   imports: [
-    ToolbarComponent, 
-    PaletteComponent, 
-    DiagramComponent, 
-    PropertiesPanelComponent,
-    CollaborationIndicatorComponent
+    ToolbarComponent,
+    PaletteComponent,
+    DiagramComponent,
+    PropertiesPanelComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideNgDiagram(), ElkLayoutService, SwimlaneService, NgDiagramSyncService],
@@ -29,7 +26,7 @@ import { CollaborationIndicatorComponent } from '../collaboration-indicator/coll
 })
 export class EditorPageComponent implements OnInit, OnDestroy {
   readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  
+
   private readonly route = inject(ActivatedRoute);
   private readonly syncService = inject(NgDiagramSyncService);
 

@@ -20,7 +20,7 @@ import { PaletteSidebarComponent } from './components/palette-sidebar.component'
 import { PropertySidebarComponent } from './components/property-sidebar.component';
 import { AiCommandPanelComponent } from './components/ai-command-panel/ai-command-panel.component';
 import { CollaborationIndicatorComponent } from './components/collaboration-indicator/collaboration-indicator.component';
-import { EditorToolbarComponent } from './components/editor-toolbar.component';
+import { ToolbarComponent } from './components/toolbar/toolbar.component';
 import { DesignerBootstrapService } from './designer-bootstrap.service';
 import { DesignerActionsService } from './designer-actions.service';
 import type { DiagramUpdatePayload } from '../../shared/models/realtime.models';
@@ -46,23 +46,20 @@ interface SlaActionRow {
     AiCommandPanelComponent,
     CollaborationIndicatorComponent,
 
-    EditorToolbarComponent,
+    ToolbarComponent,
   ],
   providers: [DesignerBootstrapService, DesignerActionsService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="designer-page">
-      <app-editor-toolbar
+      <app-toolbar
         [policyId]="policyId()"
         [saving]="actions.savingDraft()"
         [publishing]="actions.publishing()"
         [isReadOnly]="bootstrap.isReadOnly()"
-        (saveRequested)="saveDraft()"
         (publishRequested)="publishPolicy()"
-        (logoutRequested)="logout()"
-      ></app-editor-toolbar>
+      ></app-toolbar>
 
-      <app-collaboration-indicator [policyId]="policyId()"></app-collaboration-indicator>
 
       <section class="layout">
         <app-palette-sidebar
@@ -115,21 +112,9 @@ interface SlaActionRow {
         <h2>Configurar SLAs antes de publicar</h2>
         <p>Define fecha global y tiempo por nodo de acción usando días, horas y minutos.</p>
 
-        <label class="modal-field">
-          <span>Fecha límite global (UTC)</span>
-          <input
-            type="datetime-local"
-            [value]="publishExpiresAtInput()"
-            (input)="publishExpiresAtInput.set($any($event.target).value)"
-          />
-        </label>
-
         <div class="time-summary">
-          <div><strong>Total disponible:</strong> {{ formatMinutes(totalAvailableMinutes()) }}</div>
-          <div><strong>Asignado:</strong> {{ formatMinutes(totalAssignedMinutes()) }}</div>
-          <div [class.negative]="remainingMinutes() < 0">
-            <strong>Restante:</strong> {{ formatMinutes(remainingMinutes()) }}
-          </div>
+          <div><strong>Total asignado en SLA (Suma lineal):</strong> {{ formatMinutes(totalAssignedMinutes()) }}</div>
+          <div class="solo">El sistema calculará automáticamente la fecha de fin estimada según la ruta crítica.</div>
         </div>
 
         <div class="sla-grid">
@@ -160,7 +145,7 @@ interface SlaActionRow {
 
         <div class="modal-actions">
           <button type="button" class="ghost" (click)="cancelPublishModal()">Cancelar</button>
-          <button type="button" class="publish" [disabled]="remainingMinutes() < 0" (click)="confirmPublishWithSla()">Publicar ahora</button>
+          <button type="button" class="publish" (click)="confirmPublishWithSla()">Publicar ahora</button>
         </div>
       </section>
 
@@ -229,7 +214,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   readonly policyId = signal(this.route.snapshot.params['id'] ?? '');
   readonly selectedNode = signal<SelectedNodeInfo | null>(null);
   readonly publishModalOpen = signal(false);
-  readonly publishExpiresAtInput = signal('');
+
   readonly publishSlaRows = signal<SlaActionRow[]>([]);
   readonly dayOptions = Array.from({ length: 31 }, (_, i) => i);
   readonly hourOptions = Array.from({ length: 24 }, (_, i) => i);
@@ -358,7 +343,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     }
 
     this.publishSlaRows.set(actionRows);
-    this.publishExpiresAtInput.set(this.toLocalDateInput(new Date(Date.now() + 24 * 60 * 60 * 1000)));
+
     this.publishModalOpen.set(true);
   }
 
@@ -368,7 +353,7 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
 
   cancelPublishModal(): void {
     this.publishModalOpen.set(false);
-    this.publishExpiresAtInput.set('');
+
     this.publishSlaRows.set([]);
   }
 
@@ -380,24 +365,10 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   async confirmPublishWithSla(): Promise<void> {
-    if (this.remainingMinutes() < 0) {
-      this.actions.publishErrors.set(['La suma de SLA excede el tiempo total disponible.']);
-      return;
-    }
+
     const hasInvalidSla = this.publishSlaRows().some((row) => ((row.days * 24 * 60) + (row.hours * 60) + row.minutes) <= 0);
     if (hasInvalidSla) {
       this.actions.publishErrors.set(['Cada nodo ACTION debe tener un SLA mayor a 0 minutos.']);
-      return;
-    }
-    const expiresInput = this.publishExpiresAtInput().trim();
-    if (!expiresInput) {
-      this.actions.publishErrors.set(['Debes definir una fecha límite global.']);
-      return;
-    }
-
-    const expiresDate = new Date(expiresInput);
-    if (Number.isNaN(expiresDate.getTime())) {
-      this.actions.publishErrors.set(['La fecha límite global no es válida.']);
       return;
     }
 
@@ -412,7 +383,6 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     }
 
     const payload: PolicyPublishRequest = {
-      expiresAt: expiresDate.toISOString(),
       slaConfiguration,
     };
 
@@ -459,26 +429,12 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     return row.nodeId;
   }
 
-  totalAvailableMinutes(): number {
-    const expiresInput = this.publishExpiresAtInput().trim();
-    if (!expiresInput) {
-      return 0;
-    }
-    const expiresDate = new Date(expiresInput);
-    if (Number.isNaN(expiresDate.getTime())) {
-      return 0;
-    }
-    return Math.max(0, Math.floor((expiresDate.getTime() - Date.now()) / 60000));
-  }
 
   totalAssignedMinutes(): number {
     return this.publishSlaRows()
       .reduce((acc, row) => acc + (row.days * 24 * 60) + (row.hours * 60) + row.minutes, 0);
   }
 
-  remainingMinutes(): number {
-    return this.totalAvailableMinutes() - this.totalAssignedMinutes();
-  }
 
   formatMinutes(totalMinutes: number): string {
     const sign = totalMinutes < 0 ? '-' : '';
@@ -489,13 +445,5 @@ export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy
     return `${sign}${days}d ${hours}h ${minutes}m`;
   }
 
-  private toLocalDateInput(value: Date): string {
-    const pad = (part: number): string => String(part).padStart(2, '0');
-    const yyyy = value.getFullYear();
-    const mm = pad(value.getMonth() + 1);
-    const dd = pad(value.getDate());
-    const hh = pad(value.getHours());
-    const min = pad(value.getMinutes());
-    return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
-  }
+
 }

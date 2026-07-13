@@ -25,9 +25,9 @@
                     <svg *ngIf="expandedCustomerId() === customer.id" lucideChevronUp aria-hidden="true" style="width: 20px; height: 20px;"></svg>
                     <svg *ngIf="expandedCustomerId() !== customer.id" lucideChevronDown aria-hidden="true" style="width: 20px; height: 20px;"></svg>
                   </td>
-                  <td class="font-medium">{{ customer.nombre }} {{ customer.apellido }}</td>
-                  <td>{{ customer.correo }}</td>
-                  <td>{{ customer.telefono || '—' }}</td>
+                  <td class="font-medium">{{ customer.firstName }} {{ customer.lastName }}</td>
+                  <td>{{ customer.email }}</td>
+                  <td>{{ customer.phone || '—' }}</td>
                   <td>
                     <span class="count-badge">{{ customer.tramites.length }}</span>
                   </td>
@@ -69,10 +69,9 @@
                                     </span>
                                   </td>
                                   <td>
-                                    @if (proc.funcionarioAsignado) {
+                                    @if (proc.assignedOfficialName && proc.assignedOfficialName !== 'No asignado') {
                                       <div class="func-info">
-                                        <span class="func-name">{{ proc.funcionarioAsignado.nombre }} {{ proc.funcionarioAsignado.apellido }}</span>
-                                        <span class="func-email">{{ proc.funcionarioAsignado.correo }}</span>
+                                        <span class="func-name">{{ proc.assignedOfficialName }}</span>
                                       </div>
                                     } @else {
                                       <span class="unassigned">— Sin asignar —</span>

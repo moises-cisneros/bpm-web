@@ -35,6 +35,10 @@ export class TaskService {
     return this.api.post<CompleteTaskResponse>(`/tasks/${taskId}/complete`, payload);
   }
 
+  unclaimTask(taskId: string): Observable<unknown> {
+    return this.api.post<unknown>(`/tasks/${taskId}/unclaim`, {});
+  }
+
   listenForNewTasks(): Observable<TaskNotification> {
     const userId = this.auth.getCurrentUserId();
     return this.stomp.watch(`/topic/tasks/${userId}`).pipe(

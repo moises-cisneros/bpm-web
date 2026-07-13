@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PoliciesService } from './services/policies.service';
+import { UserAdminService, type AdminUserRecord } from '../../features/departments/services/user-admin.service';
 import type { PolicySummary } from '../../features/policies/models/policy.model';
 
 @Component({
@@ -16,16 +17,16 @@ import type { PolicySummary } from '../../features/policies/models/policy.model'
       <header class="topbar">
         <div>
           <h2>Gestión de Políticas</h2>
-          <p>Administra borradores, publicadas y finalizadas desde un solo tablero.</p>
+          <p>Administra borradores y publicadas desde un solo tablero.</p>
         </div>
 
         <button type="button" class="btn-primary" (click)="openCreateDialog()">+ Nueva Política</button>
       </header>
 
       <nav class="tabs" aria-label="Estados de política">
-        <button type="button" [class.active]="activeTab() === 'DRAFT'" (click)="setTab('DRAFT')">Borradores</button>
-        <button type="button" [class.active]="activeTab() === 'PUBLISHED'" (click)="setTab('PUBLISHED')">Publicadas</button>
-        <button type="button" [class.active]="activeTab() === 'COMPLETED'" (click)="setTab('COMPLETED')">Finalizadas</button>
+        <button type="button" [class.active]="activeTab() === 'DRAFT'" (click)="setTab('DRAFT')">Mis Borradores</button>
+        <button type="button" [class.active]="activeTab() === 'PUBLISHED'" (click)="setTab('PUBLISHED')">Mis Publicadas</button>
+        <button type="button" [class.active]="activeTab() === 'SHARED'" (click)="setTab('SHARED')">Compartidas</button>
       </nav>
 
       <p class="feedback" *ngIf="loading()">Cargando políticas...</p>
@@ -50,8 +51,10 @@ import type { PolicySummary } from '../../features/policies/models/policy.model'
               </button>
 
               <div class="menu" *ngIf="menuPolicyId() === policy.id">
-                <button type="button" (click)="openEditDialog(policy)" [disabled]="policy.status !== 'DRAFT'">Editar Nombre/Metadatos</button>
-                <button type="button" class="danger" (click)="deletePolicy(policy)" [disabled]="policy.status !== 'DRAFT'">Eliminar Política</button>
+                <button type="button" (click)="openEditDialog(policy)" *ngIf="policy.status === 'DRAFT'">Editar Política</button>
+                <button type="button" (click)="openCollaboratorsDialog(policy)" *ngIf="policy.status === 'DRAFT'">Colaboradores</button>
+                <button type="button" class="danger" (click)="deletePolicy(policy)" *ngIf="policy.status === 'DRAFT'">Eliminar Política</button>
+                <button type="button" (click)="clonePolicy(policy)" *ngIf="policy.status === 'PUBLISHED'">Crear Nueva Versión</button>
               </div>
             </div>
           </div>
@@ -80,7 +83,7 @@ import type { PolicySummary } from '../../features/policies/models/policy.model'
         </label>
 
         <label>
-          <span>Descripción/Metadatos</span>
+          <span>Descripción</span>
           <textarea [value]="dialogDescription()" (input)="dialogDescription.set($any($event.target).value)"></textarea>
         </label>
 
@@ -90,6 +93,31 @@ import type { PolicySummary } from '../../features/policies/models/policy.model'
           <button type="button" class="ghost" (click)="closeDialog()">Cancelar</button>
           <button type="button" class="btn-primary" [disabled]="savingDialog()" (click)="saveDialog()">
             {{ savingDialog() ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+      </section>
+
+      <div class="dialog-backdrop" *ngIf="collaboratorsDialogOpen()" (click)="closeCollaboratorsDialog()"></div>
+      <section class="dialog" *ngIf="collaboratorsDialogOpen()" role="dialog" aria-modal="true">
+        <h3>Colaboradores ({{ collaboratorsPolicyName() }})</h3>
+        
+        <p class="feedback" *ngIf="loadingAdmins()">Cargando administradores...</p>
+        <p class="feedback error" *ngIf="collaboratorsError()">{{ collaboratorsError() }}</p>
+
+        <label *ngIf="!loadingAdmins()">
+          <span>Selecciona un administrador:</span>
+          <select [value]="selectedAdminId()" (change)="selectedAdminId.set($any($event.target).value)">
+            <option value="">-- Seleccionar --</option>
+            <option *ngFor="let admin of adminUsers()" [value]="admin.id">
+              {{ admin.firstName }} {{ admin.lastName }} ({{ admin.email }})
+            </option>
+          </select>
+        </label>
+
+        <div class="dialog-actions" *ngIf="!loadingAdmins()">
+          <button type="button" class="ghost" (click)="closeCollaboratorsDialog()">Cerrar</button>
+          <button type="button" class="btn-primary" [disabled]="savingDialog() || !selectedAdminId()" (click)="saveCollaborator()">
+            {{ savingDialog() ? 'Invitando...' : 'Invitar' }}
           </button>
         </div>
       </section>
@@ -138,6 +166,7 @@ import type { PolicySummary } from '../../features/policies/models/policy.model'
       label { display: flex; flex-direction: column; gap: 6px; }
       input, textarea { border: none; border-radius: 10px; background: var(--surface-container-high); padding: 10px 12px; color: var(--on-surface); font-family: Inter, sans-serif; }
       textarea { min-height: 100px; resize: vertical; }
+      select { border: none; border-radius: 10px; background: var(--surface-container-high); padding: 10px 12px; color: var(--on-surface); font-family: Inter, sans-serif; cursor: pointer; }
       .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
       @media (max-width: 900px) {
@@ -150,9 +179,11 @@ import type { PolicySummary } from '../../features/policies/models/policy.model'
 export class PoliciesDashboardComponent {
   private readonly router = inject(Router);
   private readonly policiesService = inject(PoliciesService);
+  private readonly userAdminService = inject(UserAdminService);
 
-  readonly policies = signal<PolicySummary[]>([]);
-  readonly activeTab = signal<'DRAFT' | 'PUBLISHED' | 'COMPLETED'>('DRAFT');
+  readonly myPolicies = signal<PolicySummary[]>([]);
+  readonly sharedPolicies = signal<PolicySummary[]>([]);
+  readonly activeTab = signal<'DRAFT' | 'PUBLISHED' | 'SHARED'>('DRAFT');
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly menuPolicyId = signal<string | null>(null);
@@ -165,9 +196,20 @@ export class PoliciesDashboardComponent {
   readonly dialogError = signal<string | null>(null);
   readonly savingDialog = signal(false);
 
-  readonly activePolicies = computed(() =>
-    this.policies().filter((policy) => policy.status === this.activeTab()),
-  );
+  readonly collaboratorsDialogOpen = signal(false);
+  readonly collaboratorsPolicyId = signal<string | null>(null);
+  readonly collaboratorsPolicyName = signal('');
+  readonly collaboratorsError = signal<string | null>(null);
+  readonly adminUsers = signal<AdminUserRecord[]>([]);
+  readonly selectedAdminId = signal('');
+  readonly loadingAdmins = signal(false);
+
+  readonly activePolicies = computed(() => {
+    if (this.activeTab() === 'SHARED') {
+      return this.sharedPolicies();
+    }
+    return this.myPolicies().filter((policy) => policy.status === this.activeTab());
+  });
 
   constructor() {
     void this.loadPolicies();
@@ -177,7 +219,7 @@ export class PoliciesDashboardComponent {
     return policy.id;
   }
 
-  setTab(tab: 'DRAFT' | 'PUBLISHED' | 'COMPLETED'): void {
+  setTab(tab: 'DRAFT' | 'PUBLISHED' | 'SHARED'): void {
     this.activeTab.set(tab);
     this.menuPolicyId.set(null);
   }
@@ -275,18 +317,80 @@ export class PoliciesDashboardComponent {
     }
   }
 
+  async clonePolicy(policy: PolicySummary): Promise<void> {
+    this.menuPolicyId.set(null);
+    if (!window.confirm(`¿Crear una nueva versión (DRAFT) a partir de "${policy.name}"?`)) {
+      return;
+    }
+    
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      await firstValueFrom(this.policiesService.clonePolicy(policy.id));
+      await this.loadPolicies();
+      this.setTab('DRAFT');
+    } catch (error) {
+      this.error.set(this.readableError(error, 'No fue posible clonar la política.'));
+      this.loading.set(false);
+    }
+  }
+
+  async openCollaboratorsDialog(policy: PolicySummary): Promise<void> {
+    this.menuPolicyId.set(null);
+    this.collaboratorsPolicyId.set(policy.id);
+    this.collaboratorsPolicyName.set(policy.name);
+    this.selectedAdminId.set('');
+    this.collaboratorsError.set(null);
+    this.collaboratorsDialogOpen.set(true);
+    this.loadingAdmins.set(true);
+
+    try {
+      const users = await firstValueFrom(this.userAdminService.getUsers());
+      // Filter by role ADMINISTRADOR or ROLE_ADMIN and active
+      const admins = users.filter((u) => (u.role === 'ADMINISTRADOR' || u.role === 'ROLE_ADMIN') && u.isActive);
+      this.adminUsers.set(admins);
+    } catch (error) {
+      this.collaboratorsError.set(this.readableError(error, 'Error al cargar administradores.'));
+    } finally {
+      this.loadingAdmins.set(false);
+    }
+  }
+
+  closeCollaboratorsDialog(): void {
+    this.collaboratorsDialogOpen.set(false);
+  }
+
+  async saveCollaborator(): Promise<void> {
+    const policyId = this.collaboratorsPolicyId();
+    const userId = this.selectedAdminId();
+    if (!policyId || !userId) return;
+
+    this.savingDialog.set(true);
+    this.collaboratorsError.set(null);
+
+    try {
+      await firstValueFrom(this.policiesService.updateCollaborators(policyId, { userId }));
+      this.closeCollaboratorsDialog();
+      window.alert('Colaborador invitado exitosamente.');
+    } catch (error) {
+      this.collaboratorsError.set(this.readableError(error, 'No fue posible invitar al colaborador.'));
+    } finally {
+      this.savingDialog.set(false);
+    }
+  }
+
   private async loadPolicies(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
 
     try {
-      const [draft, published, finalized] = await Promise.all([
-        firstValueFrom(this.policiesService.getPolicies('DRAFT')),
-        firstValueFrom(this.policiesService.getPolicies('PUBLISHED')),
-        firstValueFrom(this.policiesService.getPolicies('COMPLETED')),
+      const [mine, shared] = await Promise.all([
+        firstValueFrom(this.policiesService.getMyPolicies()),
+        firstValueFrom(this.policiesService.getSharedPolicies()),
       ]);
 
-      this.policies.set([...draft, ...published, ...finalized]);
+      this.myPolicies.set(mine);
+      this.sharedPolicies.set(shared);
     } catch (error) {
       this.error.set(this.readableError(error, 'No se pudieron cargar las políticas.'));
     } finally {

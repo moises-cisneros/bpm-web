@@ -1,5 +1,4 @@
 export interface PolicyPublishRequest {
-  expiresAt: string;
   slaConfiguration: Record<string, number>;
 }
 

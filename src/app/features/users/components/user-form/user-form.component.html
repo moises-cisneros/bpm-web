@@ -8,39 +8,39 @@
         <div class="form-row">
           <label>
             <span>Nombre *</span>
-            <input formControlName="nombre" placeholder="Juan" />
+            <input formControlName="firstName" placeholder="Juan" />
           </label>
           <label>
             <span>Apellido *</span>
-            <input formControlName="apellido" placeholder="Pérez" />
+            <input formControlName="lastName" placeholder="Pérez" />
           </label>
         </div>
 
         <div class="form-row">
           <label>
             <span>Correo *</span>
-            <input type="email" formControlName="correo" placeholder="juan@flowgov.com" />
-            <span class="error-msg" *ngIf="form.get('correo')?.invalid && form.get('correo')?.touched">
+            <input type="email" formControlName="email" placeholder="juan@flowgov.com" />
+            <span class="error-msg" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
               Correo inválido.
             </span>
           </label>
           <label>
             <span>Teléfono</span>
-            <input formControlName="telefono" placeholder="+123456789" />
+            <input formControlName="phone" placeholder="+123456789" />
           </label>
         </div>
 
         <div class="form-row">
           <label>
             <span>Rol *</span>
-            <select formControlName="rol">
-              <option value="Funcionario">Funcionario</option>
-              <option value="Administrador">Administrador</option>
+            <select formControlName="role">
+              <option value="ROLE_FUNCIONARIO">Funcionario</option>
+              <option value="ROLE_ADMIN">Administrador</option>
             </select>
           </label>
           <label>
             <span>Departamento</span>
-            <select formControlName="departamentoId">
+            <select formControlName="departmentId">
               <option [value]="null">Sin asignar</option>
               @for (dept of departments(); track dept.id) {
                 <option [value]="dept.id">{{ dept.name }}</option>
@@ -52,13 +52,13 @@
         <div class="form-row">
           <label>
             <span>Contraseña {{ isEdit() ? '(Opcional)' : '*' }}</span>
-            <input type="password" formControlName="contrasena" placeholder="••••••••" />
+            <input type="password" formControlName="password" placeholder="••••••••" />
           </label>
           <label *ngIf="isEdit()">
             <span>Estado</span>
-            <select formControlName="estado">
-              <option value="ACTIVO">Activo</option>
-              <option value="INACTIVO">Inactivo</option>
+            <select formControlName="isActive">
+              <option [ngValue]="true">Activo</option>
+              <option [ngValue]="false">Inactivo</option>
             </select>
           </label>
         </div>

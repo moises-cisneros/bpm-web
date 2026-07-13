@@ -39,40 +39,40 @@ export class CustomerPageComponent implements OnInit {
         this.customers.set([
           {
             id: '1',
-            nombre: 'Juan',
-            apellido: 'Pérez',
-            correo: 'juan.perez@empresa.com',
-            telefono: '+123456789',
+            firstName: 'Juan',
+            lastName: 'Pérez',
+            email: 'juan.perez@empresa.com',
+            phone: '+123456789',
             tramites: [
               { 
                 processId: 'p123456789', 
                 policyName: 'Licencia Comercial', 
                 status: 'EN_PROCESO', 
                 expectedEndDate: new Date(Date.now() + 86400000).toISOString(),
-                funcionarioAsignado: { id: 'f1', nombre: 'Ana', apellido: 'Gomez', correo: 'ana@flowgov.com' }
+                assignedOfficialName: 'Ana Gomez'
               },
               { 
                 processId: 'p987654321', 
                 policyName: 'Renovación Anual', 
                 status: 'PENDIENTE', 
                 expectedEndDate: new Date(Date.now() - 86400000).toISOString(),
-                funcionarioAsignado: null
+                assignedOfficialName: null
               },
               { 
                 processId: 'p112233445', 
                 policyName: 'Registro Inicial', 
                 status: 'TERMINADA', 
                 expectedEndDate: new Date(Date.now() - 586400000).toISOString(),
-                funcionarioAsignado: { id: 'f2', nombre: 'Luis', apellido: 'Perez', correo: 'luis@flowgov.com' }
+                assignedOfficialName: 'Luis Perez'
               }
             ]
           },
           {
             id: '2',
-            nombre: 'Empresa',
-            apellido: 'XYZ',
-            correo: 'contacto@xyz.com',
-            telefono: '+987654321',
+            firstName: 'Empresa',
+            lastName: 'XYZ',
+            email: 'contacto@xyz.com',
+            phone: '+987654321',
             tramites: []
           }
         ]);

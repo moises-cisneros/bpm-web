@@ -4,35 +4,36 @@ import { Observable } from 'rxjs';
 
 export interface AdminUserRecord {
   id: string;
-  nombre: string;
-  apellido: string;
-  correo: string;
-  telefono: string;
-  departamento: { id: string; nombre: string } | null;
-  rol: string;
-  estado: string; // 'ACTIVO' o 'INACTIVO'
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  department: { deptId: string; name: string } | null;
+  role: string;
+  isActive: boolean;
   pendingTasksCount: number;
 }
 
 export interface CreateUserRequest {
-  nombre: string;
-  apellido: string;
-  correo: string;
-  telefono: string;
-  contrasena: string;
-  rol: string;
-  estado: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: string;
+  isActive: boolean;
+  departmentId?: string | null;
 }
 
 export interface UpdateUserRequest {
-  nombre: string;
-  apellido: string;
-  correo: string;
-  telefono: string;
-  contrasena?: string; // Optional on update
-  rol: string;
-  estado: string;
-  departamentoId?: string | null;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  password?: string;
+  role: string;
+  isActive: boolean;
+  departmentId?: string | null;
 }
 
 export interface ReassignTasksRequest {
