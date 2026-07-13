@@ -38,7 +38,7 @@ export const routes: Routes = [
       {
         path: 'policies/:id/editor',
         canActivate: [diagramEditorGuard],
-        loadComponent: () => import('./bpmn/pages/editor-page.component').then((m) => m.EditorPageComponent),
+        loadComponent: () => import('./features/policy-designer/components/editor-page/editor-page.component').then((m) => m.EditorPageComponent),
       },
       {
         path: 'kpi',

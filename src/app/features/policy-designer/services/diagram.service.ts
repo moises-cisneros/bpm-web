@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, type Observable } from 'rxjs';
 import { firstValueFrom } from 'rxjs';
 import * as go from 'gojs';
-import { PoliciesService } from '../../core/api/policies.service';
-import type { DiagramEdge, DiagramNode, DiagramUpdatePayload } from '../models/realtime.models';
+import { PoliciesService } from '../../../core/api/policies.service';
+import type { DiagramEdge, DiagramNode, DiagramUpdatePayload } from '../../../shared/models/realtime.models';
 
 export interface PolicyGraph {
   nodes: DiagramNode[];

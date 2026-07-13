@@ -15,12 +15,12 @@ import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
 import { DiagramSyncService } from '../../core/stomp/diagram-sync.service';
-import { CanvasComponent } from './canvas/canvas.component';
-import { PaletteSidebarComponent } from './palette-sidebar.component';
-import { PropertySidebarComponent } from './property-sidebar.component';
-import { AiCommandPanelComponent } from './ai-command-panel/ai-command-panel.component';
-import { CollaborationIndicatorComponent } from './collaboration-indicator/collaboration-indicator.component';
-import { EditorToolbarComponent } from './editor-toolbar.component';
+import { DiagramComponent } from './components/canvas/diagram.component';
+import { PaletteSidebarComponent } from './components/palette-sidebar.component';
+import { PropertySidebarComponent } from './components/property-sidebar.component';
+import { AiCommandPanelComponent } from './components/ai-command-panel/ai-command-panel.component';
+import { CollaborationIndicatorComponent } from './components/collaboration-indicator/collaboration-indicator.component';
+import { EditorToolbarComponent } from './components/editor-toolbar.component';
 import { DesignerBootstrapService } from './designer-bootstrap.service';
 import { DesignerActionsService } from './designer-actions.service';
 import type { DiagramUpdatePayload } from '../../shared/models/realtime.models';
@@ -40,7 +40,7 @@ interface SlaActionRow {
   selector: 'app-policy-designer',
   imports: [
     CommonModule,
-    CanvasComponent,
+    DiagramComponent,
     PaletteSidebarComponent,
     PropertySidebarComponent,
     AiCommandPanelComponent,
@@ -216,7 +216,7 @@ interface SlaActionRow {
   `],
 })
 export class PolicyDesignerComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild(CanvasComponent) private readonly canvas?: CanvasComponent;
+  @ViewChild(DiagramComponent) private readonly canvas?: DiagramComponent;
 
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
