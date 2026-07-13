@@ -6,7 +6,7 @@
 
   <div class="toolbar__actions" style="margin-right: auto; margin-left: 20px;">
     <button type="button" class="btn btn--ghost" (click)="backToDashboard()" [disabled]="!ready()">
-      Volver al Panel Principal
+      <app-icon name="arrow_back"></app-icon> Volver
     </button>
     <button type="button" class="btn btn--primary" (click)="saveCurrent()" [disabled]="!ready()">
       <app-icon name="bpmn-save"></app-icon> Guardar

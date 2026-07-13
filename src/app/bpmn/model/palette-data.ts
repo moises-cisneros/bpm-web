@@ -86,12 +86,6 @@ export const PALETTE: PaletteEntry[] = [
   },
   {
     section: 'Artifacts',
-    label: 'Pin',
-    glyph: 'uml-pin',
-    item: node(BpmnNodeType.Pin, { label: 'Pin' }),
-  },
-  {
-    section: 'Artifacts',
     label: 'Connector',
     glyph: 'uml-initial', // A circle works for the connector glyph
     item: node(BpmnNodeType.ConnectorNode, { label: 'A' }),
@@ -137,4 +131,4 @@ export const PALETTE: PaletteEntry[] = [
   },
 ];
 
-export const PALETTE_SECTIONS = ['Events', 'Activities', 'Gateways', 'Artifacts', 'Containers'] as const;
+export const PALETTE_SECTIONS = ['Containers', 'Events', 'Activities', 'Gateways', 'Artifacts',] as const;

@@ -46,7 +46,6 @@ export const ARTIFACT_TYPES: readonly BpmnNodeType[] = [
   BpmnNodeType.DataObject,
   BpmnNodeType.DataStore,
   BpmnNodeType.CentralBuffer,
-  BpmnNodeType.Pin,
   BpmnNodeType.ConnectorNode,
 ];
 export const GATEWAY_TYPES: readonly BpmnNodeType[] = [

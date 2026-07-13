@@ -5,6 +5,7 @@ import {
   NgDiagramModelService,
   type Edge,
   type NgDiagramEdgeTemplate,
+  type Point,
 } from 'ng-diagram';
 import { BpmnEdgeKind, type BpmnEdgeData } from '../../../model/bpmn.model';
 import { InlineEditableLabel } from '../inline-editable-label';
@@ -35,6 +36,63 @@ export class BpmnEdgeComponent
   edge = input.required<Edge<BpmnEdgeData>>();
 
   protected readonly label = computed(() => this.edge().data?.label ?? '');
+
+  protected readonly customEdge = computed(() => {
+    const edge = this.edge();
+    const kind = this.kind();
+
+    if (kind !== BpmnEdgeKind.Interrupting) {
+      return edge;
+    }
+
+    const { sourcePosition, targetPosition } = edge;
+    if (!sourcePosition || !targetPosition) {
+      return edge;
+    }
+
+    const points = this.generateLightningPoints(sourcePosition, targetPosition);
+
+    return {
+      ...edge,
+      points,
+      routing: 'polyline',
+      routingMode: 'manual' as const,
+    };
+  });
+
+  private generateLightningPoints(sourcePosition: Point, targetPosition: Point): Point[] {
+    const startX = sourcePosition.x;
+    const startY = sourcePosition.y;
+    const endX = targetPosition.x;
+    const endY = targetPosition.y;
+
+    const distance = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
+    const angle = Math.atan2(endY - startY, endX - startX);
+    
+    // Create a zigzag pattern
+    const points: Point[] = [{ x: startX, y: startY }];
+    
+    const segments = Math.max(3, Math.floor(distance / 20));
+    const amplitude = 12; // zigzag width
+    
+    for (let i = 1; i < segments; i++) {
+      const t = i / segments;
+      const baseX = startX + (endX - startX) * t;
+      const baseY = startY + (endY - startY) * t;
+      
+      // alternate left and right of the straight line
+      const offset = (i % 2 === 0 ? amplitude : -amplitude);
+      const perpAngle = angle + Math.PI / 2;
+      
+      const x = baseX + Math.cos(perpAngle) * offset;
+      const y = baseY + Math.sin(perpAngle) * offset;
+      
+      points.push({ x, y });
+    }
+    
+    points.push({ x: endX, y: endY });
+    return points;
+  }
 
   /** An empty value removes the label. */
   protected override readonly allowEmpty = true;

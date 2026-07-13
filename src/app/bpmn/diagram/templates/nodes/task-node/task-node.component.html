@@ -33,9 +33,14 @@
     }
   </div>
 
-  <!-- Connection ports, all sides, bidirectional. -->
-  <ng-diagram-port id="top" type="both" side="top" />
-  <ng-diagram-port id="right" type="both" side="right" />
-  <ng-diagram-port id="bottom" type="both" side="bottom" />
-  <ng-diagram-port id="left" type="both" side="left" />
+  <!-- Connection ports -->
+  @if (type() === T.ConnectorNode) {
+    <ng-diagram-port id="left" type="target" side="left" />
+    <ng-diagram-port id="right" type="source" side="right" />
+  } @else {
+    <ng-diagram-port id="top" type="both" side="top" />
+    <ng-diagram-port id="right" type="both" side="right" />
+    <ng-diagram-port id="bottom" type="both" side="bottom" />
+    <ng-diagram-port id="left" type="both" side="left" />
+  }
 </div>
