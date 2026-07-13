@@ -1,11 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { PoliciesService } from '../../../core/api/policies.service';
+import { PoliciesService } from '../services/policies.service';
 import { DiagramSyncService } from '../../../core/stomp/diagram-sync.service';
-import { DiagramCommandService } from '../../../core/api/diagram-command.service';
+import { DiagramCommandService } from './services/diagram-command.service';
 import type { DiagramUpdatePayload } from '../../../shared/models/realtime.models';
-import type { NodePropertyUpdate } from '../../../shared/models/designer.models';
+import type { NodePropertyUpdate } from '../../../features/policies/policy-designer/models/designer.model';
 import type { PolicyPublishRequest } from '../../../shared/models/sla.models';
 
 /**

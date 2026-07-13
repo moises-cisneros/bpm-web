@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal, computed, O
 import { FormsModule } from '@angular/forms';
 import { NgDiagramSelectionService, NgDiagramModelService, Node } from 'ng-diagram';
 import { BpmnNodeData, SwimlaneData, isSwimlane, TASK_TYPES, BpmnNodeType } from '../../models/bpmn.model';
-import { DepartmentsService } from '../../../../../core/api/departments.service';
+import { DepartmentsService } from '../../../../departments/services/departments.service';
 import { AsyncPipe } from '@angular/common';
 
 import { SlaConfiguratorComponent } from './sla-configurator.component';

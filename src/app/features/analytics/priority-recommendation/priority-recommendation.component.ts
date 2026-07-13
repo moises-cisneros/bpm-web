@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AnalyticsService } from '../../../core/api/analytics.service';
+import { AnalyticsService } from '../services/analytics.service';
 import type { AnalyticsFilters, PriorityRecommendation } from '../../../shared/models/analytics.models';
 
 @Component({

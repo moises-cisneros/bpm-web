@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { HarnessService } from '../harness/harness.service';
+import { HarnessService } from './harness.service';
 
 export const diagramEditorGuard: CanActivateFn = () => {
   const harness = inject(HarnessService);

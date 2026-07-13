@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
-import { ApiService } from './api.service';
-import { environment } from '../../../environments/environment';
+import { ApiService } from '../../../core/api/api.service';
+import { environment } from '../../../../environments/environment';
 import type {
   AnalyticsFilters,
   BottleneckNodeMetric,
@@ -10,7 +10,7 @@ import type {
   NlReportResponse,
   PriorityRecommendation,
   ProcessRiskAssessment,
-} from '../../shared/models/analytics.models';
+} from '../../../shared/models/analytics.models';
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {

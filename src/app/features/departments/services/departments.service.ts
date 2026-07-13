@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { map, delay } from 'rxjs/operators';
 import { Observable, of } from 'rxjs';
-import type { Department } from '../../shared/models/department.models';
-import { normalizeDepartments } from '../../shared/models/department.models';
+import type { Department } from '../../../features/departments/models/department.model';
+import { normalizeDepartments } from '../../../features/departments/models/department.model';
 
 @Injectable({ providedIn: 'root' })
 export class DepartmentsService {

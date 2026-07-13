@@ -1,7 +1,7 @@
 import { Injectable, NgZone, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import * as go from 'gojs';
-import { ApiService } from './api.service';
+import { ApiService } from '../../../../core/api/api.service';
 import type {
   AddEdgeCommand,
   AddNodeCommand,
@@ -10,7 +10,7 @@ import type {
   DeleteNodeCommand,
   DiagramCommand,
   MoveNodeCommand,
-} from '../../shared/models/diagram-command.models';
+} from '../../../../features/policies/policy-designer/models/diagram-command.model';
 
 @Injectable({ providedIn: 'root' })
 export class DiagramCommandService {

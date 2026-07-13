@@ -3,7 +3,7 @@ import { NgDiagramService, NgDiagramViewportService, NgDiagramModelService } fro
 import { ThemeService } from '../../../../../core/theme.service';
 import { IconComponent } from '../../../../../shared/icons/icon.component';
 import { SwimlaneService } from '../canvas/swimlanes/swimlane.service';
-import { PoliciesService } from '../../../../../core/api/policies.service';
+import { PoliciesService } from '../../../services/policies.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { mapNgDiagramToBackend } from '../../models/diagram-mapper';
 

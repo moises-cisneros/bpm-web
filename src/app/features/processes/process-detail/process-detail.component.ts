@@ -11,7 +11,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { TaskService } from '../services/task.service';
-import { AnalyticsService } from '../../../core/api/analytics.service';
+import { AnalyticsService } from '../../analytics/services/analytics.service';
 import { DynamicFormComponent } from '../../../shared/components/dynamic-form/dynamic-form.component';
 import type { DynamicFormSchema } from '../../../shared/models/form-schema.model';
 
@@ -55,7 +55,7 @@ import type { DynamicFormSchema } from '../../../shared/models/form-schema.model
     .error { color: var(--error); }
   `],
 })
-export class TaskDetailComponent implements OnInit {
+export class ProcessDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly tasks = inject(TaskService);
   private readonly analytics = inject(AnalyticsService);

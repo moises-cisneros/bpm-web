@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, effect, input, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NodePanelComponent } from './node-panel/node-panel.component';
-import type { Department } from '../../../../shared/models/department.models';
-import type { DecisionType, FormSchemaField, NodePropertyUpdate, SelectedNodeInfo } from '../../../../shared/models/designer.models';
+import type { Department } from '../../../../features/departments/models/department.model';
+import type { DecisionType, FormSchemaField, NodePropertyUpdate, SelectedNodeInfo } from '../../../../features/policies/policy-designer/models/designer.model';
 import { ConfirmationDialogService } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.service';
 
 import { SlaConfiguratorComponent } from './properties-panel/sla-configurator.component';

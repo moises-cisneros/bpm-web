@@ -11,7 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DepartmentAdminService } from '../services/department-admin.service';
 import { ConfirmationDialogService } from '../../../shared/components/confirmation-dialog/confirmation-dialog.service';
-import type { Department } from '../../../shared/models/department.models';
+import type { Department } from '../../../features/departments/models/department.model';
 
 @Component({
   standalone: true,

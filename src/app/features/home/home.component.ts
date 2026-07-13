@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { PoliciesService } from '../../core/api/policies.service';
+import { PoliciesService } from '../policies/services/policies.service';
 import type { DepartmentStatus } from '../../shared/models/dashboard.models';
 
 @Component({

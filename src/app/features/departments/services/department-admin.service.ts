@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { ApiService } from '../../../core/api/api.service';
-import type { Department } from '../../../shared/models/department.models';
-import { normalizeDepartments } from '../../../shared/models/department.models';
+import type { Department } from '../../../features/departments/models/department.model';
+import { normalizeDepartments } from '../../../features/departments/models/department.model';
 import { map } from 'rxjs/operators';
 
 export interface DepartmentUpsertRequest {

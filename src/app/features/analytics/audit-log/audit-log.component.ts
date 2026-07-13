@@ -9,8 +9,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DocumentsService } from '../../../core/api/documents.service';
-import type { DocumentAuditEntry } from '../../../shared/models/document.models';
+import { DocumentsService } from '../../document-repository/services/documents.service';
+import type { DocumentAuditEntry } from '../../../features/document-repository/models/document.model';
 
 @Component({
   standalone: true,

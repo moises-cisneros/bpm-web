@@ -24,7 +24,7 @@ import { EditorToolbarComponent } from './components/editor-toolbar.component';
 import { DesignerBootstrapService } from './designer-bootstrap.service';
 import { DesignerActionsService } from './designer-actions.service';
 import type { DiagramUpdatePayload } from '../../../shared/models/realtime.models';
-import type { NodePropertyUpdate, SelectedNodeInfo } from '../../../shared/models/designer.models';
+import type { NodePropertyUpdate, SelectedNodeInfo } from '../../../features/policies/policy-designer/models/designer.model';
 import type { PolicyPublishRequest } from '../../../shared/models/sla.models';
 
 interface SlaActionRow {

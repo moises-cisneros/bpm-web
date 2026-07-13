@@ -2,23 +2,23 @@ import { Injectable, inject } from '@angular/core';
 import { HttpHeaders } from '@angular/common/http';
 import type { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ApiService } from './api.service';
-import { AuthService } from '../auth/auth.service';
+import { ApiService } from '../../../core/api/api.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import {
   normalizePolicies,
   normalizePolicy,
   type CreatePolicyRequest,
   type PolicySummary,
   type UpdatePolicyMetadataRequest,
-} from '../../shared/models/policy.models';
-import type { DiagramUpdatePayload } from '../../shared/models/realtime.models';
+} from '../../../features/policies/models/policy.model';
+import type { DiagramUpdatePayload } from '../../../shared/models/realtime.models';
 import type {
   AdminTaskKpi,
   PolicyPublishRequest,
   ReassignTaskRequest,
   ReassignTaskResponse,
-} from '../../shared/models/sla.models';
-import type { DepartmentStatus } from '../../shared/models/dashboard.models';
+} from '../../../shared/models/sla.models';
+import type { DepartmentStatus } from '../../../shared/models/dashboard.models';
 
 @Injectable({ providedIn: 'root' })
 export class PoliciesService {

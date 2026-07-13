@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import type { Department } from '../../../../shared/models/department.models';
-import type { PaletteDragPayload, UmlElementType } from '../../../../shared/models/designer.models';
+import type { Department } from '../../../../features/departments/models/department.model';
+import type { PaletteDragPayload, UmlElementType } from '../../../../features/policies/policy-designer/models/designer.model';
 
 interface UmlPaletteEntry {
   type: UmlElementType;

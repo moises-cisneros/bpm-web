@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminUserRecord } from './user-admin.component';
 import { DepartmentAdminService } from '../../departments/services/department-admin.service';
-import { Department } from '../../../shared/models/department.models';
+import { Department } from '../../../features/departments/models/department.model';
 import { UpdateUserRequest } from '../../departments/services/user-admin.service';
 
 @Component({

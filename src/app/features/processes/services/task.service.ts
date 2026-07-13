@@ -4,7 +4,7 @@ import { ApiService } from '../../../core/api/api.service';
 import { StompService } from '../../../core/stomp/stomp.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmationDialogService } from '../../../shared/components/confirmation-dialog/confirmation-dialog.service';
-import type { TaskSummaryResponse, CompleteTaskRequest, CompleteTaskResponse } from '../../../shared/models/task.models';
+import type { TaskSummaryResponse, CompleteTaskRequest, CompleteTaskResponse } from '../../../features/processes/models/process.model';
 
 export interface TaskNotification {
   taskId: string;

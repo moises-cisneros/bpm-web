@@ -9,8 +9,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DocumentsService } from '../../../core/api/documents.service';
-import type { DocumentRecord } from '../../../shared/models/document.models';
+import { DocumentsService } from '../services/documents.service';
+import type { DocumentRecord } from '../../../features/document-repository/models/document.model';
 
 @Component({
   standalone: true,

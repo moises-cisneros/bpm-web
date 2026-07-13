@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AnalyticsService } from '../../../../core/api/analytics.service';
+import { AnalyticsService } from '../../services/analytics.service';
 import { RiskIndicatorComponent } from '../risk-indicator/risk-indicator.component';
 import type { AnalyticsFilters, ProcessRiskAssessment } from '../../../../shared/models/analytics.models';
 

@@ -6,12 +6,12 @@ import SockJS from 'sockjs-client';
 import { EMPTY, type Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
-import { TasksService } from '../api/tasks.service';
+import { ProcessService } from '../../features/processes/services/process.service';
 
 @Injectable({ providedIn: 'root' })
 export class StompService {
   private readonly auth = inject(AuthService);
-  private readonly tasks = inject(TasksService);
+  private readonly tasks = inject(ProcessService);
   // Integración Dual: Control de Sockets configurado con backoff
   private readonly isBrowser: boolean;
   private readonly rxStomp = new RxStomp();

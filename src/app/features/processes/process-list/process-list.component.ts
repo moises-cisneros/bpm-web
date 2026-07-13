@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TaskService } from '../services/task.service';
-import type { TaskSummaryResponse } from '../../../shared/models/task.models';
+import type { TaskSummaryResponse } from '../../../features/processes/models/process.model';
 
 @Component({
   standalone: true,
@@ -59,8 +59,8 @@ import type { TaskSummaryResponse } from '../../../shared/models/task.models';
     .meta { color: var(--on-surface-variant); font-size: 0.85rem; }
   `],
 })
-export class TaskListComponent implements OnInit, OnDestroy {
-  private readonly tasksService = inject(TaskService);
+export class ProcessListComponent implements OnInit, OnDestroy {
+  private readonly ProcessService = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly destroy$ = new Subject<void>();
 
@@ -69,7 +69,7 @@ export class TaskListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadTasks();
-    this.tasksService.listenForNewTasks()
+    this.ProcessService.listenForNewTasks()
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.loadTasks());
   }
@@ -94,7 +94,7 @@ export class TaskListComponent implements OnInit, OnDestroy {
 
   private loadTasks(): void {
     const filter = this.statusFilter();
-    this.tasksService.getMyTasks(filter || undefined)
+    this.ProcessService.getMyTasks(filter || undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((items) => this.tasks.set(items));
   }

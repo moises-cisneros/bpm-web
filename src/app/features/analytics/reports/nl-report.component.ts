@@ -7,7 +7,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { AnalyticsService } from '../../../core/api/analytics.service';
+import { AnalyticsService } from '../services/analytics.service';
 import type { NlReportResponse } from '../../../shared/models/analytics.models';
 
 @Component({

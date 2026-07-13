@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import type { FormFieldType, FormSchemaField } from '../../../../../shared/models/designer.models';
+import type { FormFieldType, FormSchemaField } from '../../../../../features/policies/policy-designer/models/designer.model';
 
 interface FormBuilderItem {
   fieldName: string;

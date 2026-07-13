@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
-import { PoliciesService } from '../../../core/api/policies.service';
+import { PoliciesService } from '../../policies/services/policies.service';
 import type { AdminTaskKpi } from '../../../shared/models/sla.models';
 
 @Component({

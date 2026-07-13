@@ -3,10 +3,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DepartmentsService } from '../../../core/api/departments.service';
-import { PoliciesService } from '../../../core/api/policies.service';
+import { DepartmentsService } from '../../departments/services/departments.service';
+import { PoliciesService } from '../services/policies.service';
 import { DiagramSyncService } from '../../../core/stomp/diagram-sync.service';
-import type { Department } from '../../../shared/models/department.models';
+import type { Department } from '../../../features/departments/models/department.model';
 import type { DiagramSnapshot, DiagramUpdatePayload } from '../../../shared/models/realtime.models';
 
 export interface BootstrapCallbacks {

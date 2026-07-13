@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { ApiService } from '../../core/api/api.service';
-import type { DocumentAuditEntry, DocumentRecord } from '../../shared/models/document.models';
+import { ApiService } from '../../../core/api/api.service';
+import type { DocumentAuditEntry, DocumentRecord } from '../../../features/document-repository/models/document.model';
 
 @Injectable({ providedIn: 'root' })
 export class DocumentsService {

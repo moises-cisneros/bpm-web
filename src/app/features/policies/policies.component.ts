@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { PoliciesService } from '../../core/api/policies.service';
-import type { PolicySummary } from '../../shared/models/policy.models';
+import { PoliciesService } from './services/policies.service';
+import type { PolicySummary } from '../../features/policies/models/policy.model';
 
 @Component({
   standalone: true,

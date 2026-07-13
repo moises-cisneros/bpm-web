@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import type { FormSchemaField, FormFieldType } from '../../../../../shared/models/designer.models';
+import type { FormSchemaField, FormFieldType } from '../../../../../features/policies/policy-designer/models/designer.model';
 
 @Component({
   standalone: true,

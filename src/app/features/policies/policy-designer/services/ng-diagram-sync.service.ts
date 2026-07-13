@@ -2,7 +2,7 @@ import { Injectable, inject, Injector, effect, EffectRef, signal } from '@angula
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgDiagramModelService, NgDiagramService } from 'ng-diagram';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
-import { PoliciesService } from '../../../../core/api/policies.service';
+import { PoliciesService } from '../../services/policies.service';
 import { DiagramSyncService } from '../../../../core/stomp/diagram-sync.service';
 import { mapBackendToNgDiagram, mapNgDiagramToBackend } from '../models/diagram-mapper';
 import type { BpmnNode, BpmnEdge } from '../models/bpmn.model';

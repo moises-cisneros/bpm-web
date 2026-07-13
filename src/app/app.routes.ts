@@ -94,12 +94,12 @@ export const routes: Routes = [
       {
         path: '',
         canActivate: [funcionarioDashboardGuard],
-        loadComponent: () => import('./features/processes/process-list/task-list.component').then((m) => m.TaskListComponent),
+        loadComponent: () => import('./features/processes/process-list/process-list.component').then((m) => m.ProcessListComponent),
       },
       {
         path: 'tasks/:id',
         canActivate: [funcionarioDashboardGuard],
-        loadComponent: () => import('./features/processes/process-detail/task-detail.component').then((m) => m.TaskDetailComponent),
+        loadComponent: () => import('./features/processes/process-detail/process-detail.component').then((m) => m.ProcessDetailComponent),
       },
       {
         path: 'documents',

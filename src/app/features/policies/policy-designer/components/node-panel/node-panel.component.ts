@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import type { FormSchemaField } from '../../../../../shared/models/designer.models';
+import type { FormSchemaField } from '../../../../../features/policies/policy-designer/models/designer.model';
 import { FormBuilderComponent } from '../form-builder/form-builder.component';
 
 @Component({
