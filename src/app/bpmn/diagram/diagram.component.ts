@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { initializeModel, NgDiagramBackgroundComponent, NgDiagramComponent, NgDiagramGroupsService, NgDiagramMarkerComponent, NgDiagramEdgeTemplateMap, NgDiagramNodeTemplateMap, type NodeResizedEvent, type PaletteItemDroppedEvent, NgDiagramMinimapComponent } from 'ng-diagram';
+import { initializeModel, NgDiagramBackgroundComponent, NgDiagramComponent, NgDiagramGroupsService, NgDiagramMarkerComponent, NgDiagramEdgeTemplateMap, NgDiagramNodeTemplateMap, type NodeResizedEvent, type PaletteItemDroppedEvent } from 'ng-diagram';
 import {
   BPMN_EDGE_TYPE,
   BpmnNodeType,

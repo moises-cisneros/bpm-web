@@ -1,14 +1,26 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgDiagramSelectionService, NgDiagramModelService, Node } from 'ng-diagram';
-import { BpmnNodeData, SwimlaneData, isSwimlane, TASK_TYPES } from '../model/bpmn.model';
+import { BpmnNodeData, SwimlaneData, isSwimlane, TASK_TYPES, BpmnNodeType } from '../model/bpmn.model';
 import { DepartmentsService } from '../../core/api/departments.service';
 import { AsyncPipe } from '@angular/common';
+
+import { SlaConfiguratorComponent } from './sla-configurator.component';
+import { DocumentPermissionDropdownComponent } from './document-permission-dropdown.component';
+import { DynamicFormBuilderComponent } from './dynamic-form-builder.component';
+import { ConditionExpressionBuilderComponent } from './condition-expression-builder.component';
 
 @Component({
   selector: 'app-properties-panel',
   standalone: true,
-  imports: [FormsModule, AsyncPipe],
+  imports: [
+    FormsModule,
+    AsyncPipe,
+    SlaConfiguratorComponent,
+    DocumentPermissionDropdownComponent,
+    DynamicFormBuilderComponent,
+    ConditionExpressionBuilderComponent
+  ],
   templateUrl: './properties-panel.component.html',
   styleUrl: './properties-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +43,11 @@ export class PropertiesPanelComponent {
   readonly isTask = computed(() => {
     const node = this.selectedNode();
     return node ? TASK_TYPES.includes(node.type as any) : false;
+  });
+
+  readonly isDecision = computed(() => {
+    const node = this.selectedNode();
+    return node ? node.type === BpmnNodeType.ExclusiveGateway : false;
   });
 
   readonly departments$ = this.departmentsService.getDepartments();
@@ -61,14 +78,19 @@ export class PropertiesPanelComponent {
 
     const depId = this.pendingDepartmentId();
     const department = departmentsList.find(d => d.id === depId);
-    
+
     this.modelService.updateNodeData(node.id, {
       ...node.data,
       departmentId: depId,
       departmentName: department ? department.name : '',
       label: department ? department.name : 'New Lane'
     });
-    
+
     alert('Departamento asignado correctamente a la Swimlane.');
+  }
+
+  get conditions(): string[] {
+    const data = this.selectedNode()?.data as BpmnNodeData | undefined;
+    return Array.isArray(data?.['conditions']) && data['conditions'].length > 0 ? data['conditions'] as string[] : ['SI', 'NO'];
   }
 }

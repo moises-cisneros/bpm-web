@@ -17,6 +17,7 @@ interface LocalNodeData {
   loopCount: number | null;
   conditions: string[];
   formSchema: FormSchemaField[];
+  sla_hours: number;
 }
 
 interface FormBuilderItem {
@@ -71,6 +72,11 @@ interface FormBuilderItem {
                   [selected]="localNodeData().actionType === option.value"
                 >{{ option.label }}</option>
               </select>
+            </label>
+
+            <label class="field">
+              <span>SLA (Horas máximas para completar)</span>
+              <input type="number" min="1" [value]="localNodeData().sla_hours" (input)="updateLocalSLA($any($event.target).value)" />
             </label>
 
             <div class="action-status-row">
@@ -412,6 +418,7 @@ export class PropertySidebarComponent {
         required: f.required,
         options: [...(f.options ?? [])],
       })),
+      sla_hours: data.sla_hours,
     });
 
     return JSON.stringify(stable(baseline)) !== JSON.stringify(stable(current));
@@ -467,6 +474,7 @@ export class PropertySidebarComponent {
         loopCount: decisionType === 'LOOP' ? this.normalizeLoopCount(node.loopCount) : null,
         conditions,
         formSchema: this.normalizeFormSchema(node.formSchema),
+        sla_hours: node.sla_hours ?? 24,
       };
 
       this.localNodeData.set(nextLocal);
@@ -539,6 +547,14 @@ export class PropertySidebarComponent {
 
   updateLocal(key: 'label', value: string): void {
     this.localNodeData.update((state) => ({ ...state, [key]: value }));
+  }
+
+  updateLocalSLA(value: string): void {
+    const parsed = Number(value);
+    this.localNodeData.update((state) => ({
+      ...state,
+      sla_hours: Number.isFinite(parsed) ? Math.max(1, Math.trunc(parsed)) : 24,
+    }));
   }
 
   openActionConfigModal(): void {
@@ -656,6 +672,7 @@ export class PropertySidebarComponent {
       conditions: localNode.type === 'DECISION' && localNode.decisionType === 'CONDITIONAL'
         ? ['SI', 'NO']
         : null,
+      sla_hours: localNode.type === 'ACTION' ? localNode.sla_hours : undefined,
     };
 
     this.propertyUpdated.emit(payload);
@@ -700,6 +717,10 @@ export class PropertySidebarComponent {
         if (!Array.isArray(data.formSchema) || data.formSchema.length === 0) {
           errors.push('FORM requiere al menos 1 campo en el formulario (Configurar acción).');
         }
+      }
+
+      if (!data.sla_hours || data.sla_hours < 1) {
+        errors.push('El SLA (Horas máximas) debe ser mayor o igual a 1.');
       }
 
       // NOTIFICATION must declare templateId in schema (even if backend will enforce).
@@ -1005,6 +1026,7 @@ export class PropertySidebarComponent {
       loopCount: null,
       conditions: ['SI', 'NO'],
       formSchema: [],
+      sla_hours: 24,
     };
   }
 

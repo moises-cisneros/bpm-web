@@ -1,22 +1,28 @@
 import type { BasePaletteItemData, NgDiagramPaletteItem } from 'ng-diagram';
 import { BpmnNodeType, LANE_DEFAULT_SIZE, NODE_SIZE, type BpmnNodeData, type SwimlaneData } from './bpmn.model';
 
+// 1. CREAMOS LA INTERFAZ QUE MAPEA HACIA MONGODB
+export interface FlowGovNodeData extends BasePaletteItemData {
+  action_type?: 'FORM' | 'UPLOAD_DOCUMENT' | 'APPROVAL';
+  document_permission?: 'VIEW_ONLY' | 'VIEW_EDIT' | 'FULL_ACCESS' | 'NO_ACCESS';
+  sla_hours?: number;
+  requires_form?: boolean;
+  form_schema?: any[]; // Requerido para el NLP
+}
+
 export interface PaletteEntry {
-  /** Group heading in the palette. */
   section: string;
   label: string;
-  /** Icon name of the tile glyph in the app sprite (IconSpriteComponent). */
   glyph: string;
   item: NgDiagramPaletteItem;
 }
 
-function node(type: string, data: BpmnNodeData): NgDiagramPaletteItem {
-  // BpmnNodeData has `label`, so it satisfies BasePaletteItemData.
+// 2. CAMBIAMOS EL TIPO DEL PARÁMETRO A FlowGovNodeData
+function flowGovNode(type: string, data: FlowGovNodeData): NgDiagramPaletteItem {
   return {
     type,
-    data: data as BasePaletteItemData,
-    size: NODE_SIZE[type],
-    // Elements have fixed shapes — keep the declared size, don't shrink to content.
+    data: data as BasePaletteItemData, // Forzamos el casteo para ng-diagram
+    size: NODE_SIZE[type] || { width: 120, height: 80 },
     autoSize: false,
     resizable: false,
     rotatable: false,
@@ -24,99 +30,10 @@ function node(type: string, data: BpmnNodeData): NgDiagramPaletteItem {
 }
 
 export const PALETTE: PaletteEntry[] = [
+  // ... (Estructura y Control Nodes se mantienen igual) ...
   {
-    section: 'Events',
-    label: 'Initial Node',
-    glyph: 'uml-initial',
-    item: node(BpmnNodeType.StartEvent, { label: 'Initial Node' }),
-  },
-  {
-    section: 'Events',
-    label: 'Activity Final',
-    glyph: 'uml-activity-final',
-    item: node(BpmnNodeType.EndEvent, { label: 'Activity Final' }),
-  },
-  {
-    section: 'Events',
-    label: 'Wait Time',
-    glyph: 'uml-timer',
-    item: node(BpmnNodeType.TimerEvent, { label: 'Wait Time' }),
-  },
-  {
-    section: 'Events',
-    label: 'Flow Final',
-    glyph: 'uml-flow-final',
-    item: node(BpmnNodeType.FlowFinalEvent, { label: 'Flow Final' }),
-  },
-  {
-    section: 'Activities',
-    label: 'Action',
-    glyph: 'bpmn-task',
-    item: node(BpmnNodeType.Task, { label: 'Action' }),
-  },
-  {
-    section: 'Activities',
-    label: 'Send Signal Action',
-    glyph: 'uml-send',
-    item: node(BpmnNodeType.SendTask, { label: 'Send Signal' }),
-  },
-  {
-    section: 'Activities',
-    label: 'Accept Event Action',
-    glyph: 'uml-receive',
-    item: node(BpmnNodeType.ReceiveTask, { label: 'Accept Event' }),
-  },
-  {
-    section: 'Artifacts',
-    label: 'Object Node',
-    glyph: 'uml-datastore', // Generic rectangle
-    item: node(BpmnNodeType.DataObject, { label: 'Object Node' }),
-  },
-  {
-    section: 'Artifacts',
-    label: 'Data Store',
-    glyph: 'uml-datastore',
-    item: node(BpmnNodeType.DataStore, { label: 'Data Store' }),
-  },
-  {
-    section: 'Artifacts',
-    label: 'Central Buffer',
-    glyph: 'uml-datastore',
-    item: node(BpmnNodeType.CentralBuffer, { label: 'Central Buffer' }),
-  },
-  {
-    section: 'Artifacts',
-    label: 'Connector',
-    glyph: 'uml-initial', // A circle works for the connector glyph
-    item: node(BpmnNodeType.ConnectorNode, { label: 'A' }),
-  },
-  {
-    section: 'Gateways',
-    label: 'Decision Node',
-    glyph: 'uml-decision',
-    item: node(BpmnNodeType.ExclusiveGateway, { label: 'Decision' }),
-  },
-  {
-    section: 'Gateways',
-    label: 'Merge Node',
-    glyph: 'uml-decision',
-    item: node(BpmnNodeType.ExclusiveGateway, { label: 'Merge' }),
-  },
-  {
-    section: 'Gateways',
-    label: 'Fork Node',
-    glyph: 'uml-bar',
-    item: node(BpmnNodeType.ParallelGateway, { label: 'Fork' }),
-  },
-  {
-    section: 'Gateways',
-    label: 'Join Node',
-    glyph: 'uml-bar',
-    item: node(BpmnNodeType.ParallelGateway, { label: 'Join' }),
-  },
-  {
-    section: 'Containers',
-    label: 'Activity Partition',
+    section: 'Estructura',
+    label: 'Activity Partition (Calle)',
     glyph: 'bpmn-lane',
     item: {
       type: BpmnNodeType.Swimlane,
@@ -125,10 +42,73 @@ export const PALETTE: PaletteEntry[] = [
       rotatable: false,
       autoSize: false,
       size: { ...LANE_DEFAULT_SIZE },
-      // `order` is assigned on drop (append to the bottom of the stack).
-      data: { label: 'New Lane', order: -1 } as SwimlaneData as BasePaletteItemData,
+      data: { label: 'Departamento', order: -1 } as SwimlaneData as BasePaletteItemData,
     },
   },
+  {
+    section: 'Control Nodes',
+    label: 'Initial Node',
+    glyph: 'uml-initial',
+    item: flowGovNode(BpmnNodeType.StartEvent, { label: 'Inicio' }),
+  },
+  {
+    section: 'Control Nodes',
+    label: 'Activity Final',
+    glyph: 'uml-activity-final',
+    item: flowGovNode(BpmnNodeType.EndEvent, { label: 'Fin de Trámite' }),
+  },
+  {
+    section: 'Control Nodes',
+    label: 'Decision / Merge (Rombo)',
+    glyph: 'uml-decision',
+    item: flowGovNode(BpmnNodeType.ExclusiveGateway, { label: 'Evaluar Condición' }),
+  },
+  {
+    section: 'Control Nodes',
+    label: 'Fork / Join (Barra)',
+    glyph: 'uml-bar',
+    item: flowGovNode(BpmnNodeType.ParallelGateway, { label: 'Flujo Paralelo' }),
+  },
+
+  // --- ACCIONES UML 2.5 (Semántica FlowGov Corregida) ---
+  {
+    section: 'Actions (Tareas)',
+    label: 'Opaque Action (Formulario)',
+    glyph: 'bpmn-task',
+    item: flowGovNode(BpmnNodeType.Task, {
+      label: 'Actividad con Formulario',
+      action_type: 'FORM',
+      requires_form: true,
+      form_schema: [], // Agregado para NLP
+      document_permission: 'VIEW_ONLY', // Agregado por defecto
+      sla_hours: 24
+    }),
+  },
+  {
+    section: 'Actions (Tareas)',
+    label: 'Opaque Action (Documentos S3)',
+    glyph: 'uml-datastore',
+    item: flowGovNode(BpmnNodeType.Task, {
+      label: 'Gestión Documental',
+      action_type: 'UPLOAD_DOCUMENT',
+      requires_form: false,
+      document_permission: 'VIEW_EDIT', // Permite colaboración ONLYOFFICE
+      sla_hours: 48
+    }),
+  },
+  {
+    section: 'Actions (Tareas)',
+    label: 'Opaque Action (Aprobación)',
+    glyph: 'bpmn-task',
+    item: flowGovNode(BpmnNodeType.Task, {
+      label: 'Revisión y Aprobación',
+      action_type: 'APPROVAL',
+      requires_form: true,
+      form_schema: [], // Agregado para justificación de aprobación
+      document_permission: 'FULL_ACCESS', // El aprobador necesita ver todo
+      sla_hours: 24
+    }),
+  }
 ];
 
-export const PALETTE_SECTIONS = ['Containers', 'Events', 'Activities', 'Gateways', 'Artifacts',] as const;
+export const PALETTE_SECTIONS = ['Estructura', 'Control Nodes', 'Actions (Tareas)'] as const;

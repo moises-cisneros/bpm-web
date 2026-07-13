@@ -8,7 +8,6 @@
         <app-icon class="event__icon" name="uml-timer" />
       </span> 
     }
-    @case (T.FlowFinalEvent) { <span class="event event--flow-final"></span> }
   }
 
   @if (editing()) {
@@ -30,7 +29,7 @@
   <!-- Connection ports -->
   @if (type() === T.StartEvent || type() === T.TimerEvent) {
     <ng-diagram-port id="right" type="source" side="right" />
-  } @else if (type() === T.EndEvent || type() === T.FlowFinalEvent) {
+  } @else if (type() === T.EndEvent) {
     <ng-diagram-port id="left" type="target" side="left" />
   } @else {
     <ng-diagram-port id="top" type="both" side="top" />

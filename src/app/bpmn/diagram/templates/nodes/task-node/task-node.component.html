@@ -1,17 +1,10 @@
 <div class="task-node" ngDiagramNodeSelected [node]="node()">
   <div class="task" 
-       [class.task--typed]="type() === T.UserTask || type() === T.ServiceTask || type() === T.CallActivity" 
-       [class.task--artifact]="type() === T.DataObject || type() === T.DataStore || type() === T.CentralBuffer"
-       [class.task--send]="type() === T.SendTask"
-       [class.task--receive]="type() === T.ReceiveTask"
-       [class.task--pin]="type() === T.Pin"
-       [class.task--connector]="type() === T.ConnectorNode">
-    @if (type() === T.DataStore) { <div class="task__keyword">&laquo;datastore&raquo;</div> }
-    @if (type() === T.CentralBuffer) { <div class="task__keyword">&laquo;centralBuffer&raquo;</div> }
-    @switch (type()) {
-      @case (T.UserTask) { <app-icon class="task__icon" name="person" /> }
-      @case (T.ServiceTask) { <app-icon class="task__icon" name="gear" /> }
-      @case (T.CallActivity) { <app-icon class="task__icon" name="diagram-3" /> }
+       [class.task--typed]="!!node().data?.action_type">
+    @switch (node().data?.action_type) {
+      @case ('FORM') { <app-icon class="task__icon" name="bpmn-task" /> }
+      @case ('UPLOAD_DOCUMENT') { <app-icon class="task__icon" name="uml-datastore" /> }
+      @case ('APPROVAL') { <app-icon class="task__icon" name="bpmn-task" /> }
     }
 
     @if (editing()) {
@@ -34,13 +27,8 @@
   </div>
 
   <!-- Connection ports -->
-  @if (type() === T.ConnectorNode) {
-    <ng-diagram-port id="left" type="target" side="left" />
-    <ng-diagram-port id="right" type="source" side="right" />
-  } @else {
-    <ng-diagram-port id="top" type="both" side="top" />
-    <ng-diagram-port id="right" type="both" side="right" />
-    <ng-diagram-port id="bottom" type="both" side="bottom" />
-    <ng-diagram-port id="left" type="both" side="left" />
-  }
+  <ng-diagram-port id="top" type="both" side="top" />
+  <ng-diagram-port id="right" type="both" side="right" />
+  <ng-diagram-port id="bottom" type="both" side="bottom" />
+  <ng-diagram-port id="left" type="both" side="left" />
 </div>

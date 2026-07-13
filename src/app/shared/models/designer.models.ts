@@ -29,6 +29,7 @@ export interface SelectedNodeInfo {
   decisionType: DecisionType | null;
   loopCount: number | null;
   formSchema: FormSchemaField[];
+  sla_hours?: number;
 }
 
 export interface NodePropertyUpdate {
@@ -40,4 +41,5 @@ export interface NodePropertyUpdate {
   decisionType?: DecisionType | null;
   loopCount?: number | null;
   formSchema?: FormSchemaField[] | null;
+  sla_hours?: number;
 }

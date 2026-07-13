@@ -8,11 +8,6 @@
   </div>
 
   <div class="form-group">
-    <label>Tipo</label>
-    <input type="text" [value]="node.type" disabled>
-  </div>
-
-  <div class="form-group">
     <label>Nombre</label>
     <input type="text" [ngModel]="$any(node.data).label" (ngModelChange)="updateProperty('label', $event)" [disabled]="isSwimlane()">
   </div>
@@ -27,37 +22,66 @@
       <option [value]="dep.id">{{ dep.name }}</option>
       }
     </select>
-    <button class="btn btn--primary" style="margin-top: 8px;" (click)="saveDepartment(departments)">Asignar
-      Departamento</button>
+    <button class="btn btn--primary" style="margin-top: 8px;" (click)="saveDepartment(departments)">Asignar Departamento</button>
     } @else {
     <p class="loading-text">Cargando departamentos...</p>
     }
   </div>
   } @else if (isTask()) {
-  <!-- Normal Node Properties -->
-  <div class="form-group">
-    <label>Instrucciones</label>
-    <textarea [ngModel]="$any(node.data)['instrucciones'] || ''"
-      (ngModelChange)="updateProperty('instrucciones', $event)"></textarea>
-  </div>
+    <div class="form-group">
+      <label>Tipo de Acción</label>
+      <select [ngModel]="$any(node.data).action_type" (ngModelChange)="updateProperty('action_type', $event); updateProperty('document_permission', $event === 'FORM' ? 'VIEW_ONLY' : 'VIEW_EDIT')">
+        <option value="">(Ninguno)</option>
+        <option value="FORM">Completar Formulario</option>
+        <option value="UPLOAD_DOCUMENT">Gestión de Documentos</option>
+        <option value="APPROVAL">Revisión y Aprobación</option>
+      </select>
+    </div>
 
-  <div class="form-group">
-    <label>Tiempo Estimado</label>
-    <input type="text" [ngModel]="$any(node.data)['tiempoEstimado'] || ''"
-      (ngModelChange)="updateProperty('tiempoEstimado', $event)">
-  </div>
+    @if ($any(node.data).action_type) {
+      <app-sla-configurator 
+        [slaHours]="$any(node.data).sla_hours || 24" 
+        (slaHoursChange)="updateProperty('sla_hours', $event)">
+      </app-sla-configurator>
+    }
 
-  <div class="form-group">
-    <label>Responsable</label>
-    <input type="text" [ngModel]="$any(node.data)['responsable'] || ''"
-      (ngModelChange)="updateProperty('responsable', $event)">
-  </div>
+    @switch ($any(node.data).action_type) {
+      @case ('FORM') {
+        <app-document-permission-dropdown 
+          [permission]="'VIEW_ONLY'" 
+          [disabled]="true">
+        </app-document-permission-dropdown>
+        
+        <app-dynamic-form-builder 
+          [schema]="$any(node.data).form_schema || []"
+          (schemaChange)="updateProperty('form_schema', $event)">
+        </app-dynamic-form-builder>
+      }
+      @case ('UPLOAD_DOCUMENT') {
+        <app-document-permission-dropdown 
+          [permission]="$any(node.data).document_permission || 'VIEW_EDIT'" 
+          [disabled]="false"
+          (permissionChange)="updateProperty('document_permission', $event)">
+        </app-document-permission-dropdown>
+      }
+      @case ('APPROVAL') {
+        <app-document-permission-dropdown 
+          [permission]="$any(node.data).document_permission || 'VIEW_EDIT'" 
+          [disabled]="false"
+          (permissionChange)="updateProperty('document_permission', $event)">
+        </app-document-permission-dropdown>
 
-  <div class="form-group">
-    <label>Documentos Requeridos</label>
-    <input type="text" placeholder="Ej: DNI, Factura" [ngModel]="$any(node.data)['documentosRequeridos'] || ''"
-      (ngModelChange)="updateProperty('documentosRequeridos', $event)">
-  </div>
+        <app-dynamic-form-builder 
+          [schema]="$any(node.data).form_schema || []"
+          (schemaChange)="updateProperty('form_schema', $event)">
+        </app-dynamic-form-builder>
+      }
+    }
+  } @else if (isDecision()) {
+    <app-condition-expression-builder
+      [conditions]="conditions"
+      (conditionsChange)="updateProperty('conditions', $event)">
+    </app-condition-expression-builder>
   }
 </div>
 } @else {
