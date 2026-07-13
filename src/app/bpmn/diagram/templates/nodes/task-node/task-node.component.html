@@ -1,7 +1,7 @@
 <div class="task-node" ngDiagramNodeSelected [node]="node()">
   <div class="task" 
-       [class.task--typed]="!!node().data?.action_type">
-    @switch (node().data?.action_type) {
+       [class.task--typed]="!!node().data.action_type">
+    @switch (node().data.action_type) {
       @case ('FORM') { <app-icon class="task__icon" name="bpmn-task" /> }
       @case ('UPLOAD_DOCUMENT') { <app-icon class="task__icon" name="uml-datastore" /> }
       @case ('APPROVAL') { <app-icon class="task__icon" name="bpmn-task" /> }

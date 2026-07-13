@@ -1,6 +1,6 @@
 import { Node as NgDiagramNode, Edge as NgDiagramEdge } from 'ng-diagram';
 import { DiagramNode, DiagramEdge, DiagramUpdatePayload } from '../../shared/models/realtime.models';
-import { BpmnNodeType } from './bpmn.model';
+import { BpmnNodeType, NODE_SIZE, LANE_DEFAULT_SIZE } from './bpmn.model';
 
 export function mapBackendToNgDiagram(payload: DiagramUpdatePayload): { nodes: NgDiagramNode[], edges: NgDiagramEdge[] } {
   const nodes: NgDiagramNode[] = payload.nodes.map(node => {
@@ -25,11 +25,31 @@ export function mapBackendToNgDiagram(payload: DiagramUpdatePayload): { nodes: N
 
     const { label, parentId, ...restNode } = node;
 
+    // Map backend NodeType string to ng-diagram BpmnNodeType
+    let ngType: string = BpmnNodeType.Task;
+    if (node.type) {
+      switch (node.type.toUpperCase()) {
+        case 'START': ngType = BpmnNodeType.StartEvent as any; break;
+        case 'END': ngType = BpmnNodeType.EndEvent as any; break;
+        case 'DECISION': ngType = BpmnNodeType.ExclusiveGateway as any; break;
+        case 'PARALLEL': ngType = BpmnNodeType.ParallelGateway as any; break;
+        case 'SWIMLANE': ngType = BpmnNodeType.Swimlane as any; break;
+        case 'ACTION': ngType = BpmnNodeType.Task as any; break;
+        default: ngType = node.type as any; break;
+      }
+    }
+
+    const isGroup = node.category === 'SWIMLANE' || node.type === 'SWIMLANE' || ngType === BpmnNodeType.Swimlane;
+    const computedGroupId = parentId || node.group || undefined;
+
     return {
+      ...restNode,
       id: node.id,
-      type: node.type || BpmnNodeType.Task,
+      type: ngType,
       position: { x, y },
-      size: width && height ? { width, height } : undefined,
+      size: (width && height) ? { width, height } : (ngType === BpmnNodeType.Swimlane ? { ...LANE_DEFAULT_SIZE } : (NODE_SIZE[ngType] || undefined)),
+      groupId: computedGroupId,
+      ...(isGroup ? { isGroup: true } : {}),
       data: {
         label: label || '',
         departmentId: node.departmentId,
@@ -37,19 +57,24 @@ export function mapBackendToNgDiagram(payload: DiagramUpdatePayload): { nodes: N
         tiempoEstimado: node['tiempoEstimado'],
         responsable: node['responsable'],
         documentosRequeridos: node['documentosRequeridos'],
-        isGroup: node.category === 'SWIMLANE' || node.type === BpmnNodeType.Swimlane,
-        parentId: parentId || node.group || undefined,
+        isGroup: isGroup,
+        parentId: computedGroupId,
+        action_type: node.actionType || restNode['action_type'],
+        document_permission: node.documentPermission || restNode['document_permission'],
+        form_schema: node.formSchema || restNode['form_schema'],
         ...restNode
       }
-    };
+    } as any;
   });
 
   const edges: NgDiagramEdge[] = payload.edges.map(edge => {
     return {
       id: edge.id,
+      type: 'bpmn-edge',
       source: edge.sourceNodeId,
       target: edge.targetNodeId,
       data: {
+        kind: 'sequence',
         condition: edge.condition,
         label: edge.label || edge.text || ''
       }
@@ -62,17 +87,36 @@ export function mapBackendToNgDiagram(payload: DiagramUpdatePayload): { nodes: N
 export function mapNgDiagramToBackend(nodes: NgDiagramNode[], edges: NgDiagramEdge[]): { nodes: DiagramNode[], edges: DiagramEdge[] } {
   const backendNodes: DiagramNode[] = nodes.map(node => {
     const data: any = node.data || {};
-    const isGroup = data.isGroup || node.type === BpmnNodeType.Swimlane;
-    const parentId = data.parentId || null;
+    const { id, type, position, size, measuredBounds, data: ignoredData, ...restNode } = node as any;
+    const isGroup = data.isGroup || node.type === BpmnNodeType.Swimlane || ('isGroup' in node && (node as any).isGroup);
+    const parentId = data.parentId || node.groupId || null;
+    
+    // Map ng-diagram BpmnNodeType to backend NodeType string
+    let backendType = 'ACTION';
+    if (node.type) {
+      switch (node.type) {
+        case BpmnNodeType.StartEvent: backendType = 'START'; break;
+        case BpmnNodeType.EndEvent: backendType = 'END'; break;
+        case BpmnNodeType.ExclusiveGateway: backendType = 'DECISION'; break;
+        case BpmnNodeType.ParallelGateway: backendType = 'PARALLEL'; break;
+        case BpmnNodeType.Swimlane: backendType = 'SWIMLANE'; break;
+        case BpmnNodeType.Task:
+        case BpmnNodeType.UserTask:
+        case BpmnNodeType.ServiceTask: backendType = 'ACTION'; break;
+        default: backendType = 'ACTION'; break;
+      }
+    }
+
     return {
       ...data,
+      ...restNode,
       id: node.id,
-      type: node.type || 'bpmn-task',
+      type: backendType,
       category: isGroup ? 'SWIMLANE' : 'ACTION',
-      loc: node.position ? `${node.position.x} ${node.position.y}` : '0 0',
-      size: node.size ? `${node.size.width} ${node.size.height}` : null,
-      width: node.size?.width,
-      height: node.size?.height,
+      loc: node.position ? `${node.position.x} ${node.position.y}` : (data.loc || '0 0'),
+      size: node.size ? `${node.size.width} ${node.size.height}` : (node.measuredBounds ? `${node.measuredBounds.width} ${node.measuredBounds.height}` : (data.size || null)),
+      width: node.size?.width || node.measuredBounds?.width || data.width,
+      height: node.size?.height || node.measuredBounds?.height || data.height,
       parentId: parentId,
       group: parentId,
       label: data.label || '',
@@ -80,7 +124,10 @@ export function mapNgDiagramToBackend(nodes: NgDiagramNode[], edges: NgDiagramEd
       instrucciones: data.instrucciones,
       tiempoEstimado: data.tiempoEstimado,
       responsable: data.responsable,
-      documentosRequeridos: data.documentosRequeridos
+      documentosRequeridos: data.documentosRequeridos,
+      actionType: data.action_type || data.actionType,
+      documentPermission: data.document_permission || data.documentPermission,
+      formSchema: data.form_schema || data.formSchema
     };
   });
 

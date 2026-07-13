@@ -1,6 +1,11 @@
 @if (isBrowser) {
   <div class="editor">
     <app-toolbar />
+    
+    @if (policyId()) {
+      <app-collaboration-indicator [policyId]="policyId()!"></app-collaboration-indicator>
+    }
+
     <div class="editor__body">
       <div class="sidebar-left">
         <app-palette />

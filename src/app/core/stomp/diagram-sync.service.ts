@@ -73,14 +73,14 @@ export class DiagramSyncService {
     return stream;
   }
 
-  applyRemoteChange(policyId: string, payload: DiagramUpdatePayload, applyFn: (payload: DiagramUpdatePayload) => void): void {
+  async applyRemoteChange(policyId: string, payload: DiagramUpdatePayload, applyFn: (payload: DiagramUpdatePayload) => Promise<void> | void): Promise<void> {
     this.lastPublishedHashByPolicy.set(policyId, this.hashSnapshot(payload));
     this.pendingPayloadByPolicy.delete(policyId);
     this.clearLocalDraft(policyId);
 
     this.isApplyingRemoteChange = true;
     try {
-      applyFn(payload);
+      await applyFn(payload);
     } finally {
       this.isApplyingRemoteChange = false;
     }
