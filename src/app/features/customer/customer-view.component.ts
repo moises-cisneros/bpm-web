@@ -5,7 +5,7 @@ import { LucideChevronDown, LucideChevronUp } from '@lucide/angular';
 
 @Component({
   standalone: true,
-  selector: 'app-customer-360-view',
+  selector: 'app-customer-view',
   imports: [CommonModule, LucideChevronDown, LucideChevronUp, DatePipe],
   template: `
     <section class="page">

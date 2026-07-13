@@ -6,7 +6,7 @@ export type { AdminUserRecord };
 import { ConfirmationDialogService } from '../../../shared/components/confirmation-dialog/confirmation-dialog.service';
 import { UserDeactivationModalComponent } from './user-deactivation-modal.component';
 import { UserEditModalComponent } from './user-edit-modal.component';
-import { TaskReassignmentModalComponent } from '../../departments/task-reassignment/task-reassignment-modal.component';
+import { TaskReassignmentModalComponent } from '../../departments/components/task-reassignment/task-reassignment-modal.component';
 import { UpdateUserRequest } from '../../departments/services/user-admin.service';
 
 @Component({

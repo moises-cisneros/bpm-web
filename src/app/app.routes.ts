@@ -8,7 +8,7 @@ import {
   documentRepositoryGuard,
   funcionarioDashboardGuard,
   nlReportsGuard,
-  customer360Guard,
+  customerViewGuard,
 } from './core/guards/feature-flag.guard';
 
 export const routes: Routes = [
@@ -38,7 +38,7 @@ export const routes: Routes = [
       {
         path: 'policies/:id/editor',
         canActivate: [diagramEditorGuard],
-        loadComponent: () => import('./features/policies/policy-designer/components/editor-page/editor-page.component').then((m) => m.EditorPageComponent),
+        loadComponent: () => import('./features/policy-designer/components/editor-page/editor-page.component').then((m) => m.EditorPageComponent),
       },
       {
         path: 'kpi',
@@ -47,17 +47,17 @@ export const routes: Routes = [
       {
         path: 'departments',
         canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/departments/department-list/department-list.component').then((m) => m.DepartmentListComponent),
+        loadComponent: () => import('./features/departments/components/department-list/department-list.component').then((m) => m.DepartmentListComponent),
       },
       {
         path: 'departments/new',
         canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/departments/department-form/department-form.component').then((m) => m.DepartmentFormComponent),
+        loadComponent: () => import('./features/departments/components/department-form/department-form.component').then((m) => m.DepartmentFormComponent),
       },
       {
         path: 'departments/:id/edit',
         canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/departments/department-form/department-form.component').then((m) => m.DepartmentFormComponent),
+        loadComponent: () => import('./features/departments/components/department-form/department-form.component').then((m) => m.DepartmentFormComponent),
       },
       {
         path: 'admin/users',
@@ -81,7 +81,7 @@ export const routes: Routes = [
       },
       {
         path: 'admin/customers',
-        canActivate: [customer360Guard],
+        canActivate: [customerViewGuard],
         loadComponent: () => import('./features/customer/customer-view.component').then((m) => m.CustomerViewComponent),
       },
     ],
