@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
-import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen, LucideUsers, LucidePieChart, LucideFileBarChart, LucideHistory, LucideLampDesk, LucideContact2 } from '@lucide/angular';
+import { LucideChartColumnBig, LucideFileText, LucideHouse, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen, LucideUsers, LucideHistory, LucideLampDesk, LucideChartColumn, LucideFileChartColumnIncreasing, LucideContactRound } from '@lucide/angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,11 +21,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
     LucideUsers,
-    LucidePieChart,
-    LucideFileBarChart,
+    LucideChartColumn,
+    LucideFileChartColumnIncreasing,
     LucideHistory,
     LucideLampDesk,
-    LucideContact2
+    LucideContactRound
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -48,7 +48,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
         <nav class="menu" aria-label="Navegación principal">
           <a
-            routerLink="/dashboard"
+            routerLink="/home"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
             [attr.title]="isSidebarCollapsed() ? 'Inicio' : null"
@@ -81,7 +81,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
             <span *ngIf="!isSidebarCollapsed()">Departamentos</span>
           </a>
           <a
-            routerLink="/admin/users"
+            routerLink="/users"
             routerLinkActive="active"
             [attr.title]="isSidebarCollapsed() ? 'Funcionarios' : null"
           >
@@ -89,31 +89,31 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
             <span *ngIf="!isSidebarCollapsed()">Funcionarios</span>
           </a>
           <a
-            routerLink="/admin/customers"
+            routerLink="/customers"
             routerLinkActive="active"
             [attr.title]="isSidebarCollapsed() ? 'Clientes' : null"
           >
-            <svg lucideContact2 aria-hidden="true"></svg>
+            <svg lucideContactRound aria-hidden="true"></svg>
             <span *ngIf="!isSidebarCollapsed()">Clientes</span>
           </a>
           <a
-            routerLink="/admin/dashboard"
+            routerLink="/analytics"
             routerLinkActive="active"
             [attr.title]="isSidebarCollapsed() ? 'Analíticas' : null"
           >
-            <svg lucidePieChart aria-hidden="true"></svg>
+            <svg lucideChartColumn aria-hidden="true"></svg>
             <span *ngIf="!isSidebarCollapsed()">Analíticas</span>
           </a>
           <a
-            routerLink="/admin/reports"
+            routerLink="/reports"
             routerLinkActive="active"
             [attr.title]="isSidebarCollapsed() ? 'Reportes' : null"
           >
-            <svg lucideFileBarChart aria-hidden="true"></svg>
+            <svg lucideFileChartColumnIncreasing aria-hidden="true"></svg>
             <span *ngIf="!isSidebarCollapsed()">Reportes</span>
           </a>
           <a
-            routerLink="/admin/audit"
+            routerLink="/audit"
             routerLinkActive="active"
             [attr.title]="isSidebarCollapsed() ? 'Auditoría' : null"
           >

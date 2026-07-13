@@ -1,0 +1,95 @@
+    <section class="page">
+      <header>
+        <h2>Visión del Cliente</h2>
+        <p>Supervisión gerencial de clientes y sus trámites asignados</p>
+      </header>
+
+      @if (loading()) {
+        <div class="loading-state">Cargando clientes...</div>
+      } @else {
+        <div class="table-container">
+          <table class="master-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Cliente</th>
+                <th>Email</th>
+                <th>Teléfono</th>
+                <th>Trámites Asociados</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (customer of customers(); track customer.id) {
+                <tr class="master-row" [class.expanded]="expandedCustomerId() === customer.id" (click)="toggleExpand(customer.id)">
+                  <td class="expand-cell">
+                    <svg *ngIf="expandedCustomerId() === customer.id" lucideChevronUp aria-hidden="true" style="width: 20px; height: 20px;"></svg>
+                    <svg *ngIf="expandedCustomerId() !== customer.id" lucideChevronDown aria-hidden="true" style="width: 20px; height: 20px;"></svg>
+                  </td>
+                  <td class="font-medium">{{ customer.nombre }} {{ customer.apellido }}</td>
+                  <td>{{ customer.correo }}</td>
+                  <td>{{ customer.telefono || '—' }}</td>
+                  <td>
+                    <span class="count-badge">{{ customer.tramites.length }}</span>
+                  </td>
+                </tr>
+                @if (expandedCustomerId() === customer.id) {
+                  <tr class="detail-row">
+                    <td colspan="5">
+                      <div class="detail-container">
+                        <h4>Historial de Trámites</h4>
+                        @if (customer.tramites.length === 0) {
+                          <p class="empty-state">No hay trámites para este cliente.</p>
+                        } @else {
+                          <table class="detail-table">
+                            <thead>
+                              <tr>
+                                <th>ID Trámite</th>
+                                <th>Política</th>
+                                <th>Estado</th>
+                                <th>SLA (Fin Esperado)</th>
+                                <th>Funcionario Asignado</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (proc of customer.tramites; track proc.processId) {
+                                <tr>
+                                  <td class="id-cell">{{ proc.processId | slice:0:8 }}...</td>
+                                  <td>{{ proc.policyName }}</td>
+                                  <td>
+                                    <span class="proc-status" 
+                                          [class.active]="proc.status === 'EN_PROCESO'"
+                                          [class.pending]="proc.status === 'PENDIENTE'"
+                                          [class.done]="proc.status === 'TERMINADA'">
+                                      {{ proc.status }}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span class="date-badge" [class.overdue]="proc.status !== 'TERMINADA' && isOverdue(proc.expectedEndDate)">
+                                      {{ proc.expectedEndDate | date:'medium' }}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    @if (proc.funcionarioAsignado) {
+                                      <div class="func-info">
+                                        <span class="func-name">{{ proc.funcionarioAsignado.nombre }} {{ proc.funcionarioAsignado.apellido }}</span>
+                                        <span class="func-email">{{ proc.funcionarioAsignado.correo }}</span>
+                                      </div>
+                                    } @else {
+                                      <span class="unassigned">— Sin asignar —</span>
+                                    }
+                                  </td>
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>

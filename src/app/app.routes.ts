@@ -15,7 +15,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'dashboard',
+    redirectTo: 'home',
   },
   {
     path: 'login',
@@ -28,7 +28,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
       {
-        path: 'dashboard',
+        path: 'home',
         loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
       },
       {
@@ -47,42 +47,52 @@ export const routes: Routes = [
       {
         path: 'departments',
         canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/departments/components/department-list/department-list.component').then((m) => m.DepartmentListComponent),
+        loadComponent: () => import('./features/departments/pages/department-list-page.component').then((m) => m.DepartmentListPageComponent),
       },
       {
         path: 'departments/new',
         canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/departments/components/department-form/department-form.component').then((m) => m.DepartmentFormComponent),
+        loadComponent: () => import('./features/departments/pages/department-form-page.component').then((m) => m.DepartmentFormPageComponent),
       },
       {
         path: 'departments/:id/edit',
         canActivate: [deptManagementGuard],
-        loadComponent: () => import('./features/departments/components/department-form/department-form.component').then((m) => m.DepartmentFormComponent),
+        loadComponent: () => import('./features/departments/pages/department-form-page.component').then((m) => m.DepartmentFormPageComponent),
       },
       {
-        path: 'admin/users',
+        path: 'users',
         canActivate: [deptManagementGuard], // Assuming ff_user_lifecycle is checked or maybe a new guard, but we can reuse deptManagementGuard for now
-        loadComponent: () => import('./features/users/user-list/user-admin.component').then((m) => m.UserAdminComponent),
+        loadComponent: () => import('./features/users/pages/user-list-page.component').then((m) => m.UserListPageComponent),
       },
       {
-        path: 'admin/dashboard',
+        path: 'users/new',
+        canActivate: [deptManagementGuard],
+        loadComponent: () => import('./features/users/pages/user-form-page.component').then((m) => m.UserFormPageComponent),
+      },
+      {
+        path: 'users/:id/edit',
+        canActivate: [deptManagementGuard],
+        loadComponent: () => import('./features/users/pages/user-form-page.component').then((m) => m.UserFormPageComponent),
+      },
+      {
+        path: 'analytics',
         canActivate: [analyticsDashboardGuard],
         loadComponent: () => import('./features/analytics/analytics-dashboard.component').then((m) => m.AnalyticsDashboardComponent),
       },
       {
-        path: 'admin/reports',
+        path: 'reports',
         canActivate: [nlReportsGuard],
         loadComponent: () => import('./features/analytics/reports/nl-report.component').then((m) => m.NlReportComponent),
       },
       {
-        path: 'admin/audit',
+        path: 'audit',
         canActivate: [documentAuditGuard],
         loadComponent: () => import('./features/analytics/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
       },
       {
-        path: 'admin/customers',
+        path: 'customers',
         canActivate: [customerViewGuard],
-        loadComponent: () => import('./features/customer/customer-view.component').then((m) => m.CustomerViewComponent),
+        loadComponent: () => import('./features/customer/pages/customer-page.component').then((m) => m.CustomerPageComponent),
       },
     ],
   },
@@ -110,6 +120,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'dashboard',
+    redirectTo: 'home',
   },
 ];

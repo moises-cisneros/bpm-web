@@ -1,0 +1,72 @@
+    <section class="page">
+      <header>
+        <h2>{{ isEdit() ? 'Editar Usuario' : 'Nuevo Usuario' }}</h2>
+        <button class="btn-cancel" (click)="cancel.emit()">Volver</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="form-row">
+          <label>
+            <span>Nombre *</span>
+            <input formControlName="nombre" placeholder="Juan" />
+          </label>
+          <label>
+            <span>Apellido *</span>
+            <input formControlName="apellido" placeholder="Pérez" />
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>
+            <span>Correo *</span>
+            <input type="email" formControlName="correo" placeholder="juan@flowgov.com" />
+            <span class="error-msg" *ngIf="form.get('correo')?.invalid && form.get('correo')?.touched">
+              Correo inválido.
+            </span>
+          </label>
+          <label>
+            <span>Teléfono</span>
+            <input formControlName="telefono" placeholder="+123456789" />
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>
+            <span>Rol *</span>
+            <select formControlName="rol">
+              <option value="Funcionario">Funcionario</option>
+              <option value="Administrador">Administrador</option>
+            </select>
+          </label>
+          <label>
+            <span>Departamento</span>
+            <select formControlName="departamentoId">
+              <option [value]="null">Sin asignar</option>
+              @for (dept of departments(); track dept.id) {
+                <option [value]="dept.id">{{ dept.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>
+            <span>Contraseña {{ isEdit() ? '(Opcional)' : '*' }}</span>
+            <input type="password" formControlName="contrasena" placeholder="••••••••" />
+          </label>
+          <label *ngIf="isEdit()">
+            <span>Estado</span>
+            <select formControlName="estado">
+              <option value="ACTIVO">Activo</option>
+              <option value="INACTIVO">Inactivo</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" [disabled]="form.invalid || saving()">
+            {{ saving() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    </section>

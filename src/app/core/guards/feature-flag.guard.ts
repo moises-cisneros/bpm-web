@@ -8,10 +8,10 @@ export const diagramEditorGuard: CanActivateFn = () => {
 
   return harness.isEnabled('ff_policy_diagram_editor')
     ? true
-    : router.createUrlTree(['/dashboard']);
+    : router.createUrlTree(['/home']);
 };
 
-export const createFeatureFlagGuard = (flag: string, fallback = '/dashboard'): CanActivateFn => () => {
+export const createFeatureFlagGuard = (flag: string, fallback = '/home'): CanActivateFn => () => {
   const harness = inject(HarnessService);
   const router = inject(Router);
 

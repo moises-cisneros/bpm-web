@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminUserRecord } from '../../../users/user-list/user-admin.component';
+import {  AdminUserRecord  } from '../../../departments/services/user-admin.service';
 
 interface DepartmentMember {
   id: string;
@@ -24,7 +24,7 @@ interface ReassignmentMapping {
     <div class="modal-content" role="dialog" aria-modal="true">
       <h3>Reasignación de Tareas</h3>
       <p class="description">
-        El usuario <strong>{{ user?.name }}</strong> tiene {{ pendingTasks().length }} tareas pendientes. 
+        El usuario <strong>{{ user?.nombre }}</strong> tiene {{ pendingTasks().length }} tareas pendientes. 
         Asígnalas a otros miembros del departamento antes de proceder con la desactivación.
       </p>
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminUserRecord } from './user-admin.component';
+import {  AdminUserRecord  } from '../../../departments/services/user-admin.service';
 
 @Component({
   standalone: true,
@@ -13,7 +13,7 @@ import { AdminUserRecord } from './user-admin.component';
     <div class="modal-content" role="dialog" aria-modal="true">
       <h3>Desactivar Usuario</h3>
       <p class="description">
-        Estás a punto de desactivar a <strong>{{ user?.name }}</strong>.
+        Estás a punto de desactivar a <strong>{{ user?.nombre }} {{ user?.apellido }}</strong>.
         @if (user?.pendingTasksCount) {
           <br><span class="warning-text">Atención: Este usuario tiene {{ user?.pendingTasksCount }} tarea(s) pendiente(s). Deberás reasignarlas.</span>
         }

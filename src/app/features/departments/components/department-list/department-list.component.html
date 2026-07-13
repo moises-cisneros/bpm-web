@@ -1,0 +1,51 @@
+    <section class="page">
+      <header>
+        <h1>Departamentos</h1>
+        <button type="button" class="primary" (click)="create.emit()">Nuevo departamento</button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state">Cargando…</p>
+      } @else if (error()) {
+        <p class="error">{{ error() }}</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Descripción</th>
+              <th>Funcionarios Asignados</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (dept of departments(); track dept.id) {
+              <tr>
+                <td class="font-medium">{{ dept.name }}</td>
+                <td>{{ dept.description ?? '—' }}</td>
+                <td>
+                  <div class="funcionarios-list" *ngIf="dept.funcionarios_asignados && dept.funcionarios_asignados.length > 0; else noFuncionarios">
+                    <span class="chip" *ngFor="let func of dept.funcionarios_asignados" [title]="func.correo">
+                      {{ func.nombre }} {{ func.apellido }}
+                    </span>
+                  </div>
+                  <ng-template #noFuncionarios>
+                    <span class="empty-state">Sin funcionarios</span>
+                  </ng-template>
+                </td>
+                <td>
+                  <span class="status-badge" [class.active]="dept.status === 'ACTIVE' || dept.status === 'Activo'">
+                    {{ dept.status === 'ACTIVE' || dept.status === 'Activo' ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+                <td class="actions">
+                  <button type="button" class="btn-edit" (click)="edit.emit(dept)">Editar</button>
+                  <button type="button" class="btn-delete" (click)="delete.emit(dept)">Eliminar</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>

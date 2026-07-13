@@ -2,16 +2,21 @@ export interface Department {
   id: string;
   name: string;
   description: string | null;
-  color_code: string | null;
+  status?: string;
+  funcionarios_asignados: {
+    id: string;
+    nombre: string;
+    apellido: string;
+    correo: string;
+  }[];
 }
 
 export interface RawDepartment {
   id?: string;
-  departmentId?: string;
   name?: string;
-  departmentName?: string;
   description?: string;
-  color_code?: string;
+  status?: string;
+  funcionarios_asignados?: any[];
 }
 
 export function normalizeDepartments(payload: unknown): Department[] {
@@ -21,30 +26,23 @@ export function normalizeDepartments(payload: unknown): Department[] {
 
   const normalized = payload
     .map((item) => {
-      const value = item as RawDepartment | string;
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (!trimmed) return null;
-        return {
-          id: trimmed,
-          name: trimmed,
-          description: null,
-          color_code: null,
-        } satisfies Department;
-      }
+      const value = item as RawDepartment;
+      const name = (value.name ?? '').trim();
+      if (!name) return null;
 
-      const name = (value.departmentName ?? value.name ?? '').trim();
-      if (!name) {
-        return null;
-      }
-
-      const id = (value.departmentId ?? value.id ?? name).trim();
+      const id = (value.id ?? name).trim();
       return {
         id,
         name,
         description: value.description ?? null,
-        color_code: value.color_code ?? null,
-      } satisfies Department;
+        status: value.status ?? 'ACTIVE',
+        funcionarios_asignados: Array.isArray(value.funcionarios_asignados) ? value.funcionarios_asignados.map(f => ({
+          id: f.id ?? '',
+          nombre: f.nombre ?? '',
+          apellido: f.apellido ?? '',
+          correo: f.correo ?? ''
+        })) : []
+      } as Department;
     })
     .filter((item): item is Department => item !== null);
 

@@ -1,0 +1,28 @@
+.page { padding: 24px; font-family: Inter, sans-serif; background: var(--surface-container-lowest); border-radius: 12px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+h1 { margin: 0; color: var(--on-surface); font-family: Manrope, sans-serif; font-size: 1.5rem; }
+
+.primary { text-decoration: none; background: linear-gradient(135deg, var(--primary), var(--primary-container)); color: var(--surface-container-lowest); padding: 10px 16px; border-radius: 8px; font-weight: 500; cursor: pointer; border: none; font-family: Inter, sans-serif; transition: transform 60ms ease, filter 120ms ease; }
+.primary:active { transform: scale(0.98); filter: brightness(0.95); }
+
+.loading-state { padding: 40px; text-align: center; color: var(--on-surface-variant); }
+.error { color: var(--error); background: color-mix(in srgb, var(--error) 10%, transparent); padding: 12px; border-radius: 8px; }
+
+table { width: 100%; border-collapse: collapse; background: var(--surface-container); border-radius: 12px; overflow: hidden; border: 1px solid var(--outline-variant); }
+th { padding: 16px; font-weight: 600; color: var(--on-surface-variant); border-bottom: 1px solid var(--outline-variant); font-size: 0.875rem; text-align: left; }
+td { padding: 16px; border-bottom: 1px solid var(--outline-variant); color: var(--on-surface); font-size: 0.875rem; }
+
+.font-medium { font-weight: 500; }
+.empty-state { color: var(--on-surface-variant); font-style: italic; font-size: 0.8rem; }
+
+.funcionarios-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 4px 8px; border-radius: 12px; background: var(--surface-container-high); color: var(--on-surface); font-size: 0.75rem; border: 1px solid var(--outline-variant); }
+
+.status-badge { display: inline-flex; padding: 4px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; background: var(--surface-container-highest); color: var(--on-surface-variant); }
+.status-badge.active { background: color-mix(in srgb, #0c8f5b 15%, transparent); color: #0c8f5b; }
+
+.actions { display: flex; gap: 8px; }
+.btn-edit { background: var(--surface-container-high); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.8rem; font-weight: 500; transition: background 0.2s; }
+.btn-edit:hover { background: var(--surface-container-highest); }
+.btn-delete { border: none; background: color-mix(in srgb, var(--error) 12%, transparent); color: var(--error); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.8rem; font-weight: 500; transition: background 0.2s; }
+.btn-delete:hover { background: color-mix(in srgb, var(--error) 20%, transparent); }

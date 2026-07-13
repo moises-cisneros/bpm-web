@@ -1,0 +1,58 @@
+    <section class="page">
+      <header>
+        <h2>Gestión de Usuarios</h2>
+        <button class="btn-primary" (click)="create.emit()">+ Nuevo Usuario</button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state">Cargando usuarios...</p>
+      } @else {
+        <div class="table-container">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Teléfono</th>
+                <th>Departamento</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of users(); track user.id) {
+                <tr [class.inactive]="user.estado === 'INACTIVO' || user.estado === 'Inactivo' || !user.estado">
+                  <td class="font-medium">{{ user.nombre }} {{ user.apellido }}</td>
+                  <td>{{ user.correo }}</td>
+                  <td>{{ user.telefono || '—' }}</td>
+                  <td>
+                    @if (user.departamento) {
+                      <span class="dept-badge">{{ user.departamento.nombre }}</span>
+                    } @else {
+                      <span class="empty-state">Sin departamento</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="role-badge">{{ user.rol }}</span>
+                  </td>
+                  <td>
+                    <span class="status-badge" [class.active]="user.estado === 'ACTIVO' || user.estado === 'Activo'">
+                      {{ user.estado === 'ACTIVO' || user.estado === 'Activo' ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="actions">
+                    <button class="btn-edit" (click)="edit.emit(user)">Editar</button>
+                    @if (user.estado === 'ACTIVO' || user.estado === 'Activo') {
+                      <button class="btn-danger" (click)="deactivate.emit(user)">Desactivar</button>
+                    } @else {
+                      <button class="btn-ghost" (click)="reactivate.emit(user)">Reactivar</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>

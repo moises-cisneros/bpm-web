@@ -19,6 +19,7 @@ export class HarnessService {
     ff_customer_360_view: true,
     ff_user_lifecycle: true,
     ff_task_reassignment: true,
+    ff_customer_view: true,
   };
 
   isEnabled(flag: string): boolean {

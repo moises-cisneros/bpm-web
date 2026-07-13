@@ -1,0 +1,45 @@
+.page { padding: 24px; font-family: Inter, sans-serif; background: var(--surface-container-lowest); border-radius: 12px; }
+header { margin-bottom: 24px; }
+h2 { margin: 0; color: var(--on-surface); font-family: Manrope, sans-serif; font-size: 1.5rem; }
+header p { margin: 4px 0 0; color: var(--on-surface-variant); font-size: 0.875rem; }
+
+.loading-state { padding: 40px; text-align: center; color: var(--on-surface-variant); }
+
+.table-container { background: var(--surface-container); border-radius: 12px; overflow: hidden; border: 1px solid var(--outline-variant); }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th { padding: 16px; font-weight: 600; color: var(--on-surface-variant); border-bottom: 1px solid var(--outline-variant); font-size: 0.875rem; }
+td { padding: 16px; border-bottom: 1px solid var(--outline-variant); color: var(--on-surface); font-size: 0.875rem; }
+
+.master-row { cursor: pointer; transition: background-color 0.2s; }
+.master-row:hover { background-color: var(--surface-container-high); }
+.master-row.expanded { background-color: var(--surface-container-high); }
+.expand-cell { width: 48px; text-align: center; color: var(--on-surface-variant); }
+
+.font-medium { font-weight: 500; }
+
+.count-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 0.75rem; font-weight: 600; }
+
+.detail-row td { padding: 0; border-bottom: 2px solid var(--primary); }
+.detail-container { padding: 24px; background: var(--surface-container-lowest); }
+.detail-container h4 { margin: 0 0 16px; color: var(--on-surface); font-size: 1rem; }
+
+.detail-table { background: var(--surface-container); border: 1px solid var(--outline-variant); border-radius: 8px; }
+.detail-table th { background: var(--surface-container-high); padding: 12px 16px; }
+.detail-table td { padding: 12px 16px; }
+
+.id-cell { font-family: monospace; color: var(--on-surface-variant); }
+
+.proc-status { display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; border: 1px solid var(--outline-variant); }
+.proc-status.active { background: color-mix(in srgb, #0c8f5b 15%, transparent); color: #0c8f5b; border-color: transparent; }
+.proc-status.pending { background: color-mix(in srgb, #f59e0b 15%, transparent); color: #b45309; border-color: transparent; }
+.proc-status.done { background: color-mix(in srgb, #3b82f6 15%, transparent); color: #1d4ed8; border-color: transparent; }
+
+.date-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; background: var(--surface-container-high); font-size: 0.875rem; }
+.date-badge.overdue { background: color-mix(in srgb, var(--error) 15%, transparent); color: var(--error); font-weight: 500; }
+
+.func-info { display: flex; flex-direction: column; }
+.func-name { font-weight: 500; color: var(--on-surface); font-size: 0.85rem; }
+.func-email { color: var(--on-surface-variant); font-size: 0.75rem; }
+.unassigned { color: var(--on-surface-variant); font-style: italic; font-size: 0.85rem; }
+
+.empty-state { color: var(--on-surface-variant); font-style: italic; font-size: 0.875rem; }

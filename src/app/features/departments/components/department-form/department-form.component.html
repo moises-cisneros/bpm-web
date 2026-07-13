@@ -1,0 +1,64 @@
+    <section class="page">
+      <header>
+        <h1>{{ isEdit() ? 'Editar' : 'Nuevo' }} departamento</h1>
+        <button type="button" class="btn-cancel" (click)="cancel.emit()">Volver</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          <span>Nombre *</span>
+          <input formControlName="name" placeholder="Ej. Recursos Humanos" />
+        </label>
+        <label>
+          <span>Descripción</span>
+          <textarea formControlName="description" rows="3" placeholder="Breve descripción del departamento"></textarea>
+        </label>
+
+        <fieldset>
+          <legend>Funcionarios asignados</legend>
+          <p class="helper-text" *ngIf="availableFuncionarios.length === 0 && selectedFuncionarios.length === 0">
+            No hay funcionarios registrados en el sistema.
+          </p>
+          
+          <div class="funcionarios-list">
+            <!-- Show currently assigned functionaries -->
+            @for (user of assignedFuncionariosDetails; track user.id) {
+              <label class="check assigned">
+                <input
+                  type="checkbox"
+                  checked
+                  (change)="toggleFuncionario(user.id, $any($event.target).checked)"
+                />
+                <span class="user-info">
+                  <span class="user-name">{{ user.fullName }}</span>
+                  <span class="user-email">{{ user.email }}</span>
+                </span>
+                <span class="badge">Asignado actualmente</span>
+              </label>
+            }
+
+            <!-- Show available functionaries to assign -->
+            @for (user of availableFuncionarios; track user.id) {
+              <label class="check available">
+                <input
+                  type="checkbox"
+                  [checked]="selectedFuncionarios.includes(user.id)"
+                  (change)="toggleFuncionario(user.id, $any($event.target).checked)"
+                />
+                <span class="user-info">
+                  <span class="user-name">{{ user.fullName }}</span>
+                  <span class="user-email">{{ user.email }}</span>
+                </span>
+                <span class="badge new-badge" *ngIf="selectedFuncionarios.includes(user.id)">Por asignar</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" [disabled]="form.invalid || saving()">
+            {{ saving() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    </section>
