@@ -26,55 +26,103 @@ function node(type: string, data: BpmnNodeData): NgDiagramPaletteItem {
 export const PALETTE: PaletteEntry[] = [
   {
     section: 'Events',
-    label: 'Start',
-    glyph: 'bpmn-start',
-    item: node(BpmnNodeType.StartEvent, { label: 'Start' }),
+    label: 'Initial Node',
+    glyph: 'uml-initial',
+    item: node(BpmnNodeType.StartEvent, { label: 'Initial Node' }),
   },
   {
     section: 'Events',
-    label: 'End',
-    glyph: 'bpmn-end',
-    item: node(BpmnNodeType.EndEvent, { label: 'End' }),
+    label: 'Activity Final',
+    glyph: 'uml-activity-final',
+    item: node(BpmnNodeType.EndEvent, { label: 'Activity Final' }),
   },
   {
     section: 'Events',
-    label: 'Intermediate',
-    glyph: 'bpmn-intermediate',
-    item: node(BpmnNodeType.IntermediateEvent, { label: 'Intermediate' }),
+    label: 'Wait Time',
+    glyph: 'uml-timer',
+    item: node(BpmnNodeType.TimerEvent, { label: 'Wait Time' }),
+  },
+  {
+    section: 'Events',
+    label: 'Flow Final',
+    glyph: 'uml-flow-final',
+    item: node(BpmnNodeType.FlowFinalEvent, { label: 'Flow Final' }),
   },
   {
     section: 'Activities',
-    label: 'Task',
+    label: 'Action',
     glyph: 'bpmn-task',
-    item: node(BpmnNodeType.Task, { label: 'Task' }),
+    item: node(BpmnNodeType.Task, { label: 'Action' }),
   },
   {
     section: 'Activities',
-    label: 'User Task',
-    glyph: 'bpmn-user-task',
-    item: node(BpmnNodeType.UserTask, { label: 'User Task' }),
+    label: 'Send Signal Action',
+    glyph: 'uml-send',
+    item: node(BpmnNodeType.SendTask, { label: 'Send Signal' }),
   },
   {
     section: 'Activities',
-    label: 'Service Task',
-    glyph: 'bpmn-service-task',
-    item: node(BpmnNodeType.ServiceTask, { label: 'Service Task' }),
+    label: 'Accept Event Action',
+    glyph: 'uml-receive',
+    item: node(BpmnNodeType.ReceiveTask, { label: 'Accept Event' }),
+  },
+  {
+    section: 'Artifacts',
+    label: 'Object Node',
+    glyph: 'uml-datastore', // Generic rectangle
+    item: node(BpmnNodeType.DataObject, { label: 'Object Node' }),
+  },
+  {
+    section: 'Artifacts',
+    label: 'Data Store',
+    glyph: 'uml-datastore',
+    item: node(BpmnNodeType.DataStore, { label: 'Data Store' }),
+  },
+  {
+    section: 'Artifacts',
+    label: 'Central Buffer',
+    glyph: 'uml-datastore',
+    item: node(BpmnNodeType.CentralBuffer, { label: 'Central Buffer' }),
+  },
+  {
+    section: 'Artifacts',
+    label: 'Pin',
+    glyph: 'uml-pin',
+    item: node(BpmnNodeType.Pin, { label: 'Pin' }),
+  },
+  {
+    section: 'Artifacts',
+    label: 'Connector',
+    glyph: 'uml-initial', // A circle works for the connector glyph
+    item: node(BpmnNodeType.ConnectorNode, { label: 'A' }),
   },
   {
     section: 'Gateways',
-    label: 'Exclusive',
-    glyph: 'bpmn-exclusive',
-    item: node(BpmnNodeType.ExclusiveGateway, { label: 'Condition?' }),
+    label: 'Decision Node',
+    glyph: 'uml-decision',
+    item: node(BpmnNodeType.ExclusiveGateway, { label: 'Decision' }),
   },
   {
     section: 'Gateways',
-    label: 'Parallel',
-    glyph: 'bpmn-parallel',
-    item: node(BpmnNodeType.ParallelGateway, { label: 'Parallel' }),
+    label: 'Merge Node',
+    glyph: 'uml-decision',
+    item: node(BpmnNodeType.ExclusiveGateway, { label: 'Merge' }),
+  },
+  {
+    section: 'Gateways',
+    label: 'Fork Node',
+    glyph: 'uml-bar',
+    item: node(BpmnNodeType.ParallelGateway, { label: 'Fork' }),
+  },
+  {
+    section: 'Gateways',
+    label: 'Join Node',
+    glyph: 'uml-bar',
+    item: node(BpmnNodeType.ParallelGateway, { label: 'Join' }),
   },
   {
     section: 'Containers',
-    label: 'Swimlane',
+    label: 'Activity Partition',
     glyph: 'bpmn-lane',
     item: {
       type: BpmnNodeType.Swimlane,
@@ -89,4 +137,4 @@ export const PALETTE: PaletteEntry[] = [
   },
 ];
 
-export const PALETTE_SECTIONS = ['Events', 'Activities', 'Gateways', 'Containers'] as const;
+export const PALETTE_SECTIONS = ['Events', 'Activities', 'Gateways', 'Artifacts', 'Containers'] as const;

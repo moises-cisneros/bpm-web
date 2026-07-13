@@ -3,6 +3,12 @@
     @case (T.StartEvent) { <span class="event event--start"></span> }
     @case (T.EndEvent) { <span class="event event--end"></span> }
     @case (T.IntermediateEvent) { <span class="event event--intermediate"></span> }
+    @case (T.TimerEvent) { 
+      <span class="event event--timer">
+        <app-icon class="event__icon" name="uml-timer" />
+      </span> 
+    }
+    @case (T.FlowFinalEvent) { <span class="event event--flow-final"></span> }
   }
 
   @if (editing()) {

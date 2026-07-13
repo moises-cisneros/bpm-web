@@ -10,9 +10,9 @@ import { BpmnElementNode } from '../bpmn-element-node';
 @Component({
   selector: 'app-gateway-node',
   standalone: true,
-  imports: [IconComponent, NgDiagramPortComponent, NgDiagramNodeSelectedDirective],
+  imports: [NgDiagramPortComponent, NgDiagramNodeSelectedDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gateway-node.component.html',
   styleUrl: './gateway-node.component.scss',
 })
-export class GatewayNodeComponent extends BpmnElementNode {}
+export class GatewayNodeComponent extends BpmnElementNode { }

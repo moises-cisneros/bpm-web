@@ -61,6 +61,8 @@ export class BpmnEdgeComponent
         return '6 4';
       case BpmnEdgeKind.Association:
         return '1 4';
+      case BpmnEdgeKind.Interrupting:
+        return '10 4 2 4'; // Distinct dash pattern for zigzag/interrupting
       default:
         return undefined;
     }
@@ -76,6 +78,10 @@ export class BpmnEdgeComponent
         return 'bpmn-msg-end';
       case BpmnEdgeKind.Association:
         return undefined;
+      case BpmnEdgeKind.ObjectFlow:
+        return 'bpmn-seq-arrow'; // Standard arrow for Object Flow
+      case BpmnEdgeKind.Interrupting:
+        return 'bpmn-seq-arrow';
       default:
         return 'bpmn-seq-arrow';
     }

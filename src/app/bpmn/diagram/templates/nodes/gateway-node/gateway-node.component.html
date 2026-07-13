@@ -1,10 +1,10 @@
 <div class="gateway-node" ngDiagramNodeSelected [node]="node()" (dblclick)="startEdit($event)">
-  <svg class="gateway" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <polygon points="50,3 97,50 50,97 3,50" class="gateway__shape" />
-  </svg>
-  @switch (type()) {
-    @case (T.ExclusiveGateway) { <app-icon class="gateway__mark" name="cross" /> }
-    @case (T.ParallelGateway) { <app-icon class="gateway__mark" name="plus" /> }
+  @if (type() === T.ExclusiveGateway) {
+    <svg class="gateway" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="50,3 97,50 50,97 3,50" class="gateway__shape" />
+    </svg>
+  } @else if (type() === T.ParallelGateway) {
+    <div class="gateway-bar"></div>
   }
 
   @if (editing()) {

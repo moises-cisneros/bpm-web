@@ -9,12 +9,22 @@ export const BpmnNodeType = {
   StartEvent: 'bpmn-start-event',
   EndEvent: 'bpmn-end-event',
   IntermediateEvent: 'bpmn-intermediate-event',
+  TimerEvent: 'bpmn-timer-event',
   Task: 'bpmn-task',
   UserTask: 'bpmn-user-task',
   ServiceTask: 'bpmn-service-task',
   ExclusiveGateway: 'bpmn-exclusive-gateway',
   ParallelGateway: 'bpmn-parallel-gateway',
   Swimlane: 'bpmn-swimlane',
+  FlowFinalEvent: 'bpmn-flow-final-event',
+  CallActivity: 'bpmn-call-activity',
+  SendTask: 'bpmn-send-task',
+  ReceiveTask: 'bpmn-receive-task',
+  DataObject: 'bpmn-data-object',
+  DataStore: 'bpmn-data-store',
+  CentralBuffer: 'bpmn-central-buffer',
+  Pin: 'bpmn-pin',
+  ConnectorNode: 'bpmn-connector-node',
 } as const;
 
 export type BpmnNodeType = (typeof BpmnNodeType)[keyof typeof BpmnNodeType];
@@ -24,11 +34,20 @@ export const EVENT_TYPES: readonly BpmnNodeType[] = [
   BpmnNodeType.StartEvent,
   BpmnNodeType.EndEvent,
   BpmnNodeType.IntermediateEvent,
+  BpmnNodeType.TimerEvent,
+  BpmnNodeType.FlowFinalEvent,
 ];
 export const TASK_TYPES: readonly BpmnNodeType[] = [
   BpmnNodeType.Task,
-  BpmnNodeType.UserTask,
-  BpmnNodeType.ServiceTask,
+  BpmnNodeType.SendTask,
+  BpmnNodeType.ReceiveTask,
+];
+export const ARTIFACT_TYPES: readonly BpmnNodeType[] = [
+  BpmnNodeType.DataObject,
+  BpmnNodeType.DataStore,
+  BpmnNodeType.CentralBuffer,
+  BpmnNodeType.Pin,
+  BpmnNodeType.ConnectorNode,
 ];
 export const GATEWAY_TYPES: readonly BpmnNodeType[] = [
   BpmnNodeType.ExclusiveGateway,
@@ -42,6 +61,8 @@ export const BpmnEdgeKind = {
   Sequence: 'sequence',
   Message: 'message',
   Association: 'association',
+  ObjectFlow: 'object-flow',
+  Interrupting: 'interrupting',
 } as const;
 
 export type BpmnEdgeKind = (typeof BpmnEdgeKind)[keyof typeof BpmnEdgeKind];
@@ -97,11 +118,18 @@ export const NODE_SIZE: Record<string, { width: number; height: number }> = {
   [BpmnNodeType.StartEvent]: { width: 56, height: 56 },
   [BpmnNodeType.EndEvent]: { width: 56, height: 56 },
   [BpmnNodeType.IntermediateEvent]: { width: 56, height: 56 },
+  [BpmnNodeType.TimerEvent]: { width: 56, height: 56 },
   [BpmnNodeType.Task]: { width: 150, height: 84 },
-  [BpmnNodeType.UserTask]: { width: 150, height: 84 },
-  [BpmnNodeType.ServiceTask]: { width: 150, height: 84 },
+  [BpmnNodeType.SendTask]: { width: 150, height: 84 },
+  [BpmnNodeType.ReceiveTask]: { width: 150, height: 84 },
   [BpmnNodeType.ExclusiveGateway]: { width: 60, height: 60 },
-  [BpmnNodeType.ParallelGateway]: { width: 60, height: 60 },
+  [BpmnNodeType.ParallelGateway]: { width: 10, height: 80 },
+  [BpmnNodeType.FlowFinalEvent]: { width: 56, height: 56 },
+  [BpmnNodeType.DataObject]: { width: 150, height: 84 },
+  [BpmnNodeType.DataStore]: { width: 150, height: 84 },
+  [BpmnNodeType.CentralBuffer]: { width: 150, height: 84 },
+  [BpmnNodeType.Pin]: { width: 50, height: 30 },
+  [BpmnNodeType.ConnectorNode]: { width: 40, height: 40 },
 };
 
 /** Width of a swimlane's left header band (holds the rotated title + controls). */

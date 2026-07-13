@@ -15,14 +15,38 @@
   box-sizing: border-box;
 }
 .event--start {
-  border: 2px solid var(--c-bpmn-event-start);
+  background: var(--c-bpmn-node-stroke);
+  border: none;
 }
 .event--end {
-  border: 3.5px solid var(--c-bpmn-event-end);
+  border: 2px solid var(--c-bpmn-node-stroke);
+  background: radial-gradient(circle, var(--c-bpmn-node-stroke) 40%, transparent 45%);
 }
 .event--intermediate {
   border: 1.5px solid var(--c-bpmn-node-stroke);
-  box-shadow: inset 0 0 0 4px var(--c-bpmn-node-fill), inset 0 0 0 5.5px var(--c-bpmn-node-stroke);
+  background: transparent;
+}
+.event--timer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+}
+.event__icon {
+  width: 100%;
+  height: 100%;
+  color: var(--c-bpmn-node-stroke);
+}
+.event--flow-final {
+  border: 2px solid var(--c-bpmn-node-stroke);
+  background: 
+    linear-gradient(45deg, transparent 45%, var(--c-bpmn-node-stroke) 45%, var(--c-bpmn-node-stroke) 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, var(--c-bpmn-node-stroke) 45%, var(--c-bpmn-node-stroke) 55%, transparent 55%);
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: transparent;
 }
 
 .external-label {

@@ -1,8 +1,17 @@
 <div class="task-node" ngDiagramNodeSelected [node]="node()">
-  <div class="task" [class.task--typed]="type() !== T.Task">
+  <div class="task" 
+       [class.task--typed]="type() === T.UserTask || type() === T.ServiceTask || type() === T.CallActivity" 
+       [class.task--artifact]="type() === T.DataObject || type() === T.DataStore || type() === T.CentralBuffer"
+       [class.task--send]="type() === T.SendTask"
+       [class.task--receive]="type() === T.ReceiveTask"
+       [class.task--pin]="type() === T.Pin"
+       [class.task--connector]="type() === T.ConnectorNode">
+    @if (type() === T.DataStore) { <div class="task__keyword">&laquo;datastore&raquo;</div> }
+    @if (type() === T.CentralBuffer) { <div class="task__keyword">&laquo;centralBuffer&raquo;</div> }
     @switch (type()) {
       @case (T.UserTask) { <app-icon class="task__icon" name="person" /> }
       @case (T.ServiceTask) { <app-icon class="task__icon" name="gear" /> }
+      @case (T.CallActivity) { <app-icon class="task__icon" name="diagram-3" /> }
     }
 
     @if (editing()) {

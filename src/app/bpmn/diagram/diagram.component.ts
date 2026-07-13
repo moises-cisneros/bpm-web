@@ -17,6 +17,7 @@ import {
   GATEWAY_TYPES,
   isSwimlane,
   TASK_TYPES,
+  ARTIFACT_TYPES,
 } from '../model/bpmn.model';
 import { seedModel } from './bpmn-seed';
 import { buildDiagramConfig } from './diagram-config';
@@ -45,6 +46,7 @@ export class DiagramComponent {
   protected readonly nodeTemplateMap = new NgDiagramNodeTemplateMap([
     ...EVENT_TYPES.map((t) => [t, EventNodeComponent] as const),
     ...TASK_TYPES.map((t) => [t, TaskNodeComponent] as const),
+    ...ARTIFACT_TYPES.map((t) => [t, TaskNodeComponent] as const),
     ...GATEWAY_TYPES.map((t) => [t, GatewayNodeComponent] as const),
     [BpmnNodeType.Swimlane, SwimlaneNodeComponent],
   ]);
