@@ -1,0 +1,133 @@
+import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { LucideClipboardList, LucideFolder, LucideLogOut, LucidePanelLeftClose, LucidePanelLeftOpen } from '@lucide/angular';
+import { AuthService } from '../../../core/auth/auth.service';
+
+@Component({
+  standalone: true,
+  selector: 'app-funcionario-layout',
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LucideClipboardList,
+    LucideFolder,
+    LucideLogOut,
+    LucidePanelLeftClose,
+    LucidePanelLeftOpen,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <main class="layout-root" [class.sidebar-collapsed]="isSidebarCollapsed()">
+      <aside class="sidebar glass-panel">
+        <div class="brand">
+          <button
+            type="button"
+            class="collapse-btn"
+            (click)="toggleSidebar()"
+            [attr.title]="isSidebarCollapsed() ? 'Expandir menú principal' : 'Contraer menú principal'"
+            [attr.aria-label]="isSidebarCollapsed() ? 'Expandir menú principal' : 'Contraer menú principal'"
+          >
+            <svg *ngIf="!isSidebarCollapsed()" lucidePanelLeftClose aria-hidden="true"></svg>
+            <svg *ngIf="isSidebarCollapsed()" lucidePanelLeftOpen aria-hidden="true"></svg>
+          </button>
+          <h1>BPM Workspace</h1>
+          <p *ngIf="!isSidebarCollapsed()">Panel de Funcionario</p>
+        </div>
+
+        <nav class="menu" aria-label="Navegación principal">
+          <a
+            routerLink="/funcionario"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            [attr.title]="isSidebarCollapsed() ? 'Mis Tareas' : null"
+          >
+            <svg lucideClipboardList aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Mis Tareas</span>
+          </a>
+          <a
+            routerLink="/funcionario/documents"
+            routerLinkActive="active"
+            [attr.title]="isSidebarCollapsed() ? 'Documentos' : null"
+          >
+            <svg lucideFolder aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Documentos</span>
+          </a>
+          
+          <div style="flex: 1"></div>
+          
+          <button type="button" (click)="logout()" [attr.title]="isSidebarCollapsed() ? 'Cerrar Sesión' : null">
+            <svg lucideLogOut aria-hidden="true"></svg>
+            <span *ngIf="!isSidebarCollapsed()">Cerrar Sesión</span>
+          </button>
+        </nav>
+      </aside>
+
+      <section class="content">
+        <router-outlet></router-outlet>
+      </section>
+    </main>
+  `,
+  styles: [
+    `
+      .layout-root { min-height: 100vh; display: grid; grid-template-columns: 260px minmax(0, 1fr); background: var(--surface); transition: grid-template-columns 180ms ease; }
+      .layout-root.sidebar-collapsed { grid-template-columns: 84px minmax(0, 1fr); }
+      .sidebar { padding: 18px; background: color-mix(in srgb, var(--surface-variant) 80%, transparent); backdrop-filter: blur(24px); box-shadow: 0 8px 32px color-mix(in srgb, var(--on-surface) 12%, transparent); display: flex; flex-direction: column; gap: 18px; }
+      .brand { display: flex; flex-direction: column; gap: 6px; }
+      .collapse-btn { width: 36px; height: 36px; border: none; border-radius: 10px; background: var(--surface-container-lowest); color: var(--on-surface); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+      .collapse-btn svg { width: 18px; height: 18px; }
+      .brand h1 { margin: 0; font-family: Manrope, sans-serif; letter-spacing: -0.02em; font-size: 1.15rem; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .brand p { margin: 6px 0 0; color: var(--on-surface-variant); font-family: Inter, sans-serif; font-size: 0.82rem; }
+      .menu { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+      .menu a, .menu button { text-align: left; padding: 10px 12px; border-radius: 10px; border: none; background: var(--surface-container-lowest); color: var(--on-surface); text-decoration: none; font-family: Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+      .menu a svg, .menu button svg { width: 18px; height: 18px; flex: 0 0 auto; }
+      .menu a.active { background: var(--surface-container-high); color: var(--primary); font-weight: 600; }
+      .layout-root.sidebar-collapsed .sidebar { padding: 18px 10px; }
+      .layout-root.sidebar-collapsed .brand h1 { display: none; }
+      .layout-root.sidebar-collapsed .menu a,
+      .layout-root.sidebar-collapsed .menu button { justify-content: center; padding: 10px; }
+      .content { background: var(--surface); padding: 12px; }
+
+      @media (max-width: 900px) {
+        .layout-root { grid-template-columns: 1fr; }
+        .sidebar { border-radius: 0; }
+      }
+    `,
+  ],
+})
+export class FuncionarioLayoutComponent {
+  private static readonly SIDEBAR_STATE_KEY = 'funcionario_sidebar_collapsed';
+
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  readonly isSidebarCollapsed = signal(this.readSidebarState());
+
+  async logout(): Promise<void> {
+    this.auth.logout();
+    await this.router.navigate(['/login']);
+  }
+
+  toggleSidebar(): void {
+    const next = !this.isSidebarCollapsed();
+    this.isSidebarCollapsed.set(next);
+    this.persistSidebarState(next);
+  }
+
+  private readSidebarState(): boolean {
+    if (typeof localStorage === 'undefined') {
+      return false;
+    }
+
+    return localStorage.getItem(FuncionarioLayoutComponent.SIDEBAR_STATE_KEY) === 'true';
+  }
+
+  private persistSidebarState(value: boolean): void {
+    if (typeof localStorage === 'undefined') {
+      return;
+    }
+
+    localStorage.setItem(FuncionarioLayoutComponent.SIDEBAR_STATE_KEY, value ? 'true' : 'false');
+  }
+}

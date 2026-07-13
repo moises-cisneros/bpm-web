@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminUserRecord } from '../user-admin/user-admin.component';
+import { AdminUserRecord } from '../../users/user-list/user-admin.component';
 
 interface DepartmentMember {
   id: string;

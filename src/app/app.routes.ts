@@ -19,17 +19,17 @@ export const routes: Routes = [
   },
   {
     path: 'login',
-    loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+    loadComponent: () => import('./core/auth/login.component').then((m) => m.LoginComponent),
   },
   {
     path: '',
     canActivate: [authGuard],
     data: { role: 'ROLE_ADMIN' },
-    loadComponent: () => import('./features/layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
+    loadComponent: () => import('./features/layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
       },
       {
         path: 'policies',
@@ -38,11 +38,11 @@ export const routes: Routes = [
       {
         path: 'policies/:id/editor',
         canActivate: [diagramEditorGuard],
-        loadComponent: () => import('./features/policy-designer/components/editor-page/editor-page.component').then((m) => m.EditorPageComponent),
+        loadComponent: () => import('./features/policies/policy-designer/components/editor-page/editor-page.component').then((m) => m.EditorPageComponent),
       },
       {
         path: 'kpi',
-        loadComponent: () => import('./features/kpi/kpi.component').then((m) => m.KpiComponent),
+        loadComponent: () => import('./features/analytics/kpi-dashboard/kpi.component').then((m) => m.KpiComponent),
       },
       {
         path: 'departments',
@@ -62,44 +62,44 @@ export const routes: Routes = [
       {
         path: 'admin/users',
         canActivate: [deptManagementGuard], // Assuming ff_user_lifecycle is checked or maybe a new guard, but we can reuse deptManagementGuard for now
-        loadComponent: () => import('./features/departments/user-admin/user-admin.component').then((m) => m.UserAdminComponent),
+        loadComponent: () => import('./features/users/user-list/user-admin.component').then((m) => m.UserAdminComponent),
       },
       {
         path: 'admin/dashboard',
         canActivate: [analyticsDashboardGuard],
-        loadComponent: () => import('./features/admin-dashboard/analytics-dashboard.component').then((m) => m.AnalyticsDashboardComponent),
+        loadComponent: () => import('./features/analytics/analytics-dashboard.component').then((m) => m.AnalyticsDashboardComponent),
       },
       {
         path: 'admin/reports',
         canActivate: [nlReportsGuard],
-        loadComponent: () => import('./features/admin-dashboard/reports/nl-report.component').then((m) => m.NlReportComponent),
+        loadComponent: () => import('./features/analytics/reports/nl-report.component').then((m) => m.NlReportComponent),
       },
       {
         path: 'admin/audit',
         canActivate: [documentAuditGuard],
-        loadComponent: () => import('./features/document-repository/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
+        loadComponent: () => import('./features/analytics/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
       },
       {
         path: 'admin/customers',
         canActivate: [customer360Guard],
-        loadComponent: () => import('./features/customer-360/customer-360-view.component').then((m) => m.Customer360ViewComponent),
+        loadComponent: () => import('./features/customer/customer-view.component').then((m) => m.CustomerViewComponent),
       },
     ],
   },
   {
     path: 'funcionario',
     canActivate: [funcionarioAuthGuard],
-    loadComponent: () => import('./features/layout/funcionario-layout.component').then((m) => m.FuncionarioLayoutComponent),
+    loadComponent: () => import('./features/layout/funcionario-layout/funcionario-layout.component').then((m) => m.FuncionarioLayoutComponent),
     children: [
       {
         path: '',
         canActivate: [funcionarioDashboardGuard],
-        loadComponent: () => import('./features/funcionario-dashboard/task-list/task-list.component').then((m) => m.TaskListComponent),
+        loadComponent: () => import('./features/processes/process-list/task-list.component').then((m) => m.TaskListComponent),
       },
       {
         path: 'tasks/:id',
         canActivate: [funcionarioDashboardGuard],
-        loadComponent: () => import('./features/funcionario-dashboard/task-detail/task-detail.component').then((m) => m.TaskDetailComponent),
+        loadComponent: () => import('./features/processes/process-detail/task-detail.component').then((m) => m.TaskDetailComponent),
       },
       {
         path: 'documents',
