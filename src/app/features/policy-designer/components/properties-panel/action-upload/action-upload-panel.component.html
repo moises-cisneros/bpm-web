@@ -1,0 +1,10 @@
+<app-sla-configurator 
+  [slaHours]="slaHours" 
+  (slaHoursChange)="updateProperty.emit({ key: 'sla_hours', value: $event })">
+</app-sla-configurator>
+
+<app-document-permission-dropdown 
+  [permission]="documentPermission" 
+  [disabled]="false"
+  (permissionChange)="updateProperty.emit({ key: 'document_permission', value: $event })">
+</app-document-permission-dropdown>

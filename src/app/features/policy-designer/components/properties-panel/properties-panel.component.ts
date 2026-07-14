@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, computed, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, computed, OnInit, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgDiagramSelectionService, NgDiagramModelService, Node } from 'ng-diagram';
 import { BpmnNodeData, SwimlaneData, isSwimlane, TASK_TYPES, BpmnNodeType } from '../../models/bpmn.model';
 import { DepartmentsService } from '../../../../features/departments/services/departments.service';
 import { AsyncPipe } from '@angular/common';
 
-import { SlaConfiguratorComponent } from './sla-configurator.component';
-import { DocumentPermissionDropdownComponent } from './document-permission-dropdown.component';
-import { DynamicFormBuilderComponent } from './dynamic-form-builder.component';
-import { ConditionExpressionBuilderComponent } from './condition-expression-builder.component';
+import { ConditionExpressionBuilderComponent } from './condition-expression-builder/condition-expression-builder.component';
+import { ActionFormPanelComponent } from './action-form/action-form-panel.component';
+import { ActionUploadPanelComponent } from './action-upload/action-upload-panel.component';
+import { ActionApprovalPanelComponent } from './action-approval/action-approval-panel.component';
+import { AiCommandPanelComponent } from '../ai-command-panel/ai-command-panel.component';
 
 @Component({
   selector: 'app-properties-panel',
@@ -16,16 +17,18 @@ import { ConditionExpressionBuilderComponent } from './condition-expression-buil
   imports: [
     FormsModule,
     AsyncPipe,
-    SlaConfiguratorComponent,
-    DocumentPermissionDropdownComponent,
-    DynamicFormBuilderComponent,
-    ConditionExpressionBuilderComponent
+    ConditionExpressionBuilderComponent,
+    AiCommandPanelComponent,
+    ActionFormPanelComponent,
+    ActionUploadPanelComponent,
+    ActionApprovalPanelComponent
   ],
   templateUrl: './properties-panel.component.html',
   styleUrl: './properties-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PropertiesPanelComponent {
+  readonly policyId = input.required<string>();
   private readonly selectionService = inject(NgDiagramSelectionService);
   protected readonly modelService = inject(NgDiagramModelService);
   private readonly departmentsService = inject(DepartmentsService);
@@ -92,5 +95,17 @@ export class PropertiesPanelComponent {
   get conditions(): string[] {
     const data = this.selectedNode()?.data as BpmnNodeData | undefined;
     return Array.isArray(data?.['conditions']) && data['conditions'].length > 0 ? data['conditions'] as string[] : ['SI', 'NO'];
+  }
+
+  readonly aiBusy = signal(false);
+
+  onAiPrompt(prompt: string) {
+    console.log('Ejecutando comando IA de texto:', prompt);
+    this.aiBusy.set(true);
+    setTimeout(() => this.aiBusy.set(false), 1000);
+  }
+
+  onAiAudioPrompt(blob: Blob) {
+    console.log('Audio IA recibido, tamaño:', blob.size);
   }
 }

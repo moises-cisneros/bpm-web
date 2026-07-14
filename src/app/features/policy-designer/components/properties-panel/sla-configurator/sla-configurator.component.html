@@ -1,0 +1,4 @@
+<label class="field">
+  <span>SLA (Horas máximas para completar)</span>
+  <input type="number" min="1" [value]="slaHours" (input)="onInput($any($event.target).value)" />
+</label>

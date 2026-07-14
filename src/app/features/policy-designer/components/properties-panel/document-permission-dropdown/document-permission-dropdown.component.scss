@@ -1,0 +1,5 @@
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.field span { color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; font-family: Inter, sans-serif; }
+select { border: none; border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface); padding: 10px 12px; font-family: Manrope, sans-serif; }
+select:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-fixed) 55%, transparent); }
+select:disabled { opacity: 0.5; cursor: not-allowed; }

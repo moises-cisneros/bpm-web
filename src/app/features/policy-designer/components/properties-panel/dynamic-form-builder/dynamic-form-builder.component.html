@@ -1,0 +1,47 @@
+<div class="form-builder">
+  <div class="conditions-head">
+    <span>Campos del formulario</span>
+    <button type="button" class="ghost" (click)="addField()">Agregar campo</button>
+  </div>
+
+  <div class="field-list" (dragover)="onDragOver($event)">
+    <article
+      class="field-card"
+      *ngFor="let field of fields(); let i = index; trackBy: trackByIndex"
+      draggable="true"
+      (dragstart)="onDragStart(i)"
+      (drop)="onDrop(i, $event)"
+      (dragover)="onDragOver($event)"
+    >
+      <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+      
+      <div class="field-content">
+        <label>
+          <span>Nombre del campo</span>
+          <input [(ngModel)]="field.description" (ngModelChange)="onDescriptionChange(i, $event)" placeholder="Ej. Nombre completo" />
+        </label>
+
+        <div class="row">
+          <label>
+            <span>Tipo</span>
+            <select [(ngModel)]="field.fieldType" (ngModelChange)="emitChange()">
+              <option *ngFor="let type of formFieldTypeOptions" [value]="type">{{ type }}</option>
+            </select>
+          </label>
+
+          <label class="checkbox-row compact">
+            <input type="checkbox" [(ngModel)]="field.required" (ngModelChange)="emitChange()" />
+            <span>Requerido</span>
+          </label>
+        </div>
+
+        <label *ngIf="supportsOptions(field.fieldType)">
+          <span>Opciones (separadas por coma)</span>
+          <input [(ngModel)]="field.optionsText" (ngModelChange)="emitChange()" placeholder="Opción 1, Opción 2" />
+        </label>
+      </div>
+
+      <button type="button" class="danger" (click)="removeField(i)" [disabled]="fields().length <= 1">X</button>
+    </article>
+  </div>
+</div>

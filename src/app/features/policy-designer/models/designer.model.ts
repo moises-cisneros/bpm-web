@@ -1,7 +1,7 @@
 export type UmlElementType = 'START' | 'END' | 'ACTION' | 'DECISION' | 'FORK' | 'JOIN';
 
 export type DecisionType = 'CONDITIONAL' | 'LOOP';
-export type FormFieldType = 'TEXT' | 'NUMBER' | 'DROPDOWN' | 'CHECKBOX' | 'FILE';
+export type FormFieldType = 'TEXT' | 'NUMBER' | 'DROPDOWN' | 'CHECKBOX' | 'FILE' | 'DATAGRID' | 'TAGS' | 'TEXTAREA' | 'BUTTON';
 
 export interface FormSchemaField {
   fieldName: string;

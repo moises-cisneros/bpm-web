@@ -77,12 +77,9 @@ interface SlaActionRow {
             (selectedNodeChange)="onSelectedNodeChange($event)"
           ></app-canvas>
 
-          <section class="chat-strip">
+          <section class="chat-strip" *ngIf="!selectedNode()">
             <app-ai-command-panel
-              [busy]="actions.aiLoading()"
-              [error]="actions.aiError()"
-              [explanation]="actions.aiExplanation()"
-              (commandRequested)="onAiPrompt($event)"
+              [policyId]="policyId()"
             ></app-ai-command-panel>
           </section>
         </section>
@@ -90,18 +87,20 @@ interface SlaActionRow {
 
 
         <app-property-sidebar
+          [policyId]="policyId()"
           [selectedNode]="selectedNode()"
           [departments]="bootstrap.departments()"
+          [aiBusy]="actions.aiLoading()"
+          [aiError]="actions.aiError()"
+          [aiExplanation]="actions.aiExplanation()"
           (propertyUpdated)="onNodePropertyUpdated($event)"
+          (aiPrompt)="onAiPrompt($event)"
         ></app-property-sidebar>
       </section>
 
-      <section class="mobile-chat">
+      <section class="mobile-chat" *ngIf="!selectedNode()">
         <app-ai-command-panel
-          [busy]="actions.aiLoading()"
-          [error]="actions.aiError()"
-          [explanation]="actions.aiExplanation()"
-          (commandRequested)="onAiPrompt($event)"
+          [policyId]="policyId()"
         ></app-ai-command-panel>
       </section>
 

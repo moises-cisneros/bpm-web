@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { initializeModel, NgDiagramBackgroundComponent, NgDiagramComponent, NgDiagramGroupsService, NgDiagramMarkerComponent, NgDiagramEdgeTemplateMap, NgDiagramNodeTemplateMap, type NodeResizedEvent, type PaletteItemDroppedEvent } from 'ng-diagram';
+import { initializeModel, NgDiagramBackgroundComponent, NgDiagramComponent, NgDiagramGroupsService, NgDiagramMarkerComponent, NgDiagramEdgeTemplateMap, NgDiagramNodeTemplateMap, type NodeResizedEvent, type PaletteItemDroppedEvent, NgDiagramModelService } from 'ng-diagram';
 import {
   BPMN_EDGE_TYPE,
   BpmnNodeType,
@@ -29,6 +29,7 @@ import { SwimlaneService } from './swimlanes/swimlane.service';
 export class DiagramComponent {
   private readonly groups = inject(NgDiagramGroupsService);
   private readonly swimlanes = inject(SwimlaneService);
+  private readonly modelService = inject(NgDiagramModelService);
 
   protected readonly model$ = initializeModel({ nodes: [], edges: [] });
   protected readonly config = buildDiagramConfig((lane) => this.swimlanes.laneMinSize(lane));
@@ -45,21 +46,53 @@ export class DiagramComponent {
     [BPMN_EDGE_TYPE, BpmnEdgeComponent],
   ]);
 
-  // Fires after the dropped node is committed to the model, so it can be
-  // read back and re-parented right away.
+  getCurrentSnapshot() {
+    return {
+      nodes: this.modelService.nodes().map(n => ({
+        id: n.id,
+        type: n.type,
+        label: (n.data as any)?.label || '',
+        ...(n.data as any)
+      })),
+      edges: this.modelService.edges()
+    };
+  }
+
+  sanitizeDiagramBeforePublish(): boolean {
+    return true;
+  }
+
+  publishCurrentSnapshot(): void {
+  }
+
+  setReadOnly(isReadOnly: boolean): void {
+  }
+
+  applyExternalChanges(changes: any): void {
+  }
+
+  applyDiagramCommands(commands: any[]): void {
+  }
+  
+  clearSelection(): void {
+  }
+
+  updateNodeProperties(update: any): void {
+  }
+  
+  requestApplyChangesOnNextLocalChange(): void {
+  }
+
   onPaletteItemDropped(event: PaletteItemDroppedEvent): void {
     const node = event.node;
     if (isSwimlane(node)) {
       this.swimlanes.onLaneAdded(node.id);
       return;
     }
-    // Parent the element into the lane its drop point landed in, if any.
     const lane = this.swimlanes.laneAtPoint(event.dropPosition);
     if (lane) this.groups.addToGroup(lane.id, [node.id]);
   }
 
-  // Fires on every tick of a resize gesture: the other lanes follow the resized one live — 
-  // widths stay equal, the stack stays flush.
   onNodeResized(event: NodeResizedEvent): void {
     if (isSwimlane(event.node)) {
       this.swimlanes.onLaneResized(event.node);

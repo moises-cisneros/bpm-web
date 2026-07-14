@@ -8,22 +8,22 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { FormSchemaField } from '../../models/designer.model';
-import { FormBuilderComponent } from '../form-builder/form-builder.component';
+import { DynamicFormBuilderComponent } from '../properties-panel/dynamic-form-builder/dynamic-form-builder.component';
 
 @Component({
   standalone: true,
   selector: 'app-node-panel',
-  imports: [CommonModule, FormBuilderComponent],
+  imports: [CommonModule, DynamicFormBuilderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (selectedNodeId()) {
       <aside class="node-panel">
         <h2>{{ selectedNodeLabel() }}</h2>
         <p class="meta">Tipo: {{ selectedNodeType() }}</p>
-        <app-form-builder
-          [fields]="fields()"
-          (fieldsChange)="onFieldsChange($event)"
-        ></app-form-builder>
+        <app-dynamic-form-builder
+          [schema]="fields()"
+          (schemaChange)="onFieldsChange($event)"
+        ></app-dynamic-form-builder>
       </aside>
     } @else {
       <aside class="node-panel empty">

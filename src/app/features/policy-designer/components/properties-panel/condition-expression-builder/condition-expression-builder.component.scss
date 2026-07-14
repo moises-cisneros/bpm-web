@@ -1,0 +1,9 @@
+.condition-builder { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; background: var(--surface-container-low); padding: 10px; border-radius: 8px;}
+.conditions-head { display: flex; align-items: center; justify-content: space-between; }
+.conditions-head span { color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; font-family: Inter, sans-serif; }
+.hint { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.condition-row { display: flex; gap: 8px; align-items: center; }
+input { flex: 1; border: none; border-radius: 6px; background: var(--surface-container-high); color: var(--on-surface); padding: 8px; font-family: Manrope, sans-serif; font-size: 0.8rem; }
+input:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-fixed) 55%, transparent); }
+.ghost { border: none; border-radius: 6px; padding: 6px; font-family: Inter, sans-serif; color: var(--primary); background: var(--surface-container-high); cursor: pointer; font-size: 0.75rem; align-self: flex-start;}
+.danger { border: none; border-radius: 6px; padding: 6px 10px; font-family: Inter, sans-serif; color: #ffffff; background: #b63f3f; cursor: pointer; font-size: 0.75rem;}

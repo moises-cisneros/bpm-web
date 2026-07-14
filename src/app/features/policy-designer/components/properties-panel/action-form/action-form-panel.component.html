@@ -1,0 +1,14 @@
+<app-sla-configurator 
+  [slaHours]="slaHours" 
+  (slaHoursChange)="updateProperty.emit({ key: 'sla_hours', value: $event })">
+</app-sla-configurator>
+
+<app-document-permission-dropdown 
+  [permission]="'VIEW_ONLY'" 
+  [disabled]="true">
+</app-document-permission-dropdown>
+
+<app-dynamic-form-builder 
+  [schema]="formSchema"
+  (schemaChange)="updateProperty.emit({ key: 'form_schema', value: $event })">
+</app-dynamic-form-builder>

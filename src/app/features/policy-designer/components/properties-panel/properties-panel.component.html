@@ -38,43 +38,28 @@
       </select>
     </div>
 
-    @if ($any(node.data).action_type) {
-      <app-sla-configurator 
-        [slaHours]="$any(node.data).sla_hours || 24" 
-        (slaHoursChange)="updateProperty('sla_hours', $event)">
-      </app-sla-configurator>
-    }
-
     @switch ($any(node.data).action_type) {
       @case ('FORM') {
-        <app-document-permission-dropdown 
-          [permission]="'VIEW_ONLY'" 
-          [disabled]="true">
-        </app-document-permission-dropdown>
-        
-        <app-dynamic-form-builder 
-          [schema]="$any(node.data).form_schema || []"
-          (schemaChange)="updateProperty('form_schema', $event)">
-        </app-dynamic-form-builder>
+        <app-action-form-panel
+          [slaHours]="$any(node.data).sla_hours || 24"
+          [formSchema]="$any(node.data).form_schema || []"
+          (updateProperty)="updateProperty($event.key, $event.value)">
+        </app-action-form-panel>
       }
       @case ('UPLOAD_DOCUMENT') {
-        <app-document-permission-dropdown 
-          [permission]="$any(node.data).document_permission || 'VIEW_EDIT'" 
-          [disabled]="false"
-          (permissionChange)="updateProperty('document_permission', $event)">
-        </app-document-permission-dropdown>
+        <app-action-upload-panel
+          [slaHours]="$any(node.data).sla_hours || 24"
+          [documentPermission]="$any(node.data).document_permission || 'VIEW_EDIT'"
+          (updateProperty)="updateProperty($event.key, $event.value)">
+        </app-action-upload-panel>
       }
       @case ('APPROVAL') {
-        <app-document-permission-dropdown 
-          [permission]="$any(node.data).document_permission || 'VIEW_EDIT'" 
-          [disabled]="false"
-          (permissionChange)="updateProperty('document_permission', $event)">
-        </app-document-permission-dropdown>
-
-        <app-dynamic-form-builder 
-          [schema]="$any(node.data).form_schema || []"
-          (schemaChange)="updateProperty('form_schema', $event)">
-        </app-dynamic-form-builder>
+        <app-action-approval-panel
+          [slaHours]="$any(node.data).sla_hours || 24"
+          [documentPermission]="$any(node.data).document_permission || 'VIEW_EDIT'"
+          [formSchema]="$any(node.data).form_schema || []"
+          (updateProperty)="updateProperty($event.key, $event.value)">
+        </app-action-approval-panel>
       }
     }
   } @else if (isDecision()) {
@@ -87,5 +72,13 @@
 } @else {
 <div class="properties-panel empty">
   <div class="empty-state">Selecciona un elemento para ver sus propiedades.</div>
+</div>
+}
+
+@if (!selectedNode()) {
+<div class="ai-panel-wrapper">
+  <app-ai-command-panel 
+    [policyId]="policyId()">
+  </app-ai-command-panel>
 </div>
 }

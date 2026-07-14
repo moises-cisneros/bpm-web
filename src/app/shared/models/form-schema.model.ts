@@ -1,4 +1,4 @@
-export type DynamicFieldType = 'TEXT' | 'NUMBER' | 'DATE' | 'BOOLEAN' | 'SELECT' | 'IMAGE' | 'SIGNATURE';
+export type DynamicFieldType = 'TEXT' | 'NUMBER' | 'DATE' | 'BOOLEAN' | 'SELECT' | 'IMAGE' | 'SIGNATURE' | 'DROPDOWN' | 'CHECKBOX' | 'FILE' | 'DATAGRID' | 'TAGS' | 'TEXTAREA' | 'BUTTON';
 
 export interface DynamicFormField {
   fieldName: string;

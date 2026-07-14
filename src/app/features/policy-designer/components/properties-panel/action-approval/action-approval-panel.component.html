@@ -1,0 +1,19 @@
+<app-sla-configurator 
+  [slaHours]="slaHours" 
+  (slaHoursChange)="updateProperty.emit({ key: 'sla_hours', value: $event })">
+</app-sla-configurator>
+
+<app-document-permission-dropdown 
+  [permission]="documentPermission" 
+  [disabled]="false"
+  (permissionChange)="updateProperty.emit({ key: 'document_permission', value: $event })">
+</app-document-permission-dropdown>
+
+<div class="note">
+  <strong>Nota:</strong> Configura un formulario básico (Ej. Observaciones y Estado).
+</div>
+
+<app-dynamic-form-builder 
+  [schema]="formSchema"
+  (schemaChange)="updateProperty.emit({ key: 'form_schema', value: $event })">
+</app-dynamic-form-builder>

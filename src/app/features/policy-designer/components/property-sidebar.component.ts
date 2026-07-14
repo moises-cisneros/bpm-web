@@ -5,10 +5,12 @@ import type { Department } from '../../../features/departments/models/department
 import type { DecisionType, FormSchemaField, NodePropertyUpdate, SelectedNodeInfo } from '../models/designer.model';
 import { ConfirmationDialogService } from '../../../shared/components/confirmation-dialog/confirmation-dialog.service';
 
-import { SlaConfiguratorComponent } from './properties-panel/sla-configurator.component';
-import { DocumentPermissionDropdownComponent } from './properties-panel/document-permission-dropdown.component';
-import { DynamicFormBuilderComponent } from './properties-panel/dynamic-form-builder.component';
-import { ConditionExpressionBuilderComponent } from './properties-panel/condition-expression-builder.component';
+import { ActionFormPanelComponent } from './properties-panel/action-form/action-form-panel.component';
+import { AiCommandPanelComponent } from './ai-command-panel/ai-command-panel.component';
+import { SlaConfiguratorComponent } from './properties-panel/sla-configurator/sla-configurator.component';
+import { DocumentPermissionDropdownComponent } from './properties-panel/document-permission-dropdown/document-permission-dropdown.component';
+import { DynamicFormBuilderComponent } from './properties-panel/dynamic-form-builder/dynamic-form-builder.component';
+import { ConditionExpressionBuilderComponent } from './properties-panel/condition-expression-builder/condition-expression-builder.component';
 
 type ActionType = 'FORM' | 'UPLOAD_DOCUMENT' | 'REGISTER_DATA' | 'APPROVAL' | 'NOTIFICATION';
 type DocumentPermission = 'VIEW_ONLY' | 'VIEW_EDIT' | 'FULL_ACCESS' | 'NO_ACCESS';
@@ -36,7 +38,8 @@ interface LocalNodeData {
     SlaConfiguratorComponent,
     DocumentPermissionDropdownComponent,
     DynamicFormBuilderComponent,
-    ConditionExpressionBuilderComponent
+    ConditionExpressionBuilderComponent,
+    AiCommandPanelComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -89,8 +92,8 @@ interface LocalNodeData {
             <!-- FORM Node Configuration -->
             <ng-container *ngIf="localNodeData().actionType === 'FORM'">
               <app-document-permission-dropdown
-                [permission]="'VIEW_ONLY'"
-                [disabled]="true"
+                [permission]="localNodeData().document_permission"
+                [disabled]="false"
                 (permissionChange)="updateLocalPermission($event)"
               ></app-document-permission-dropdown>
 
@@ -203,13 +206,19 @@ interface LocalNodeData {
           <p class="empty">Elige un nodo en el lienzo para editar su configuracion.</p>
         </ng-template>
       </section>
+
+      <app-ai-command-panel
+        *ngIf="!selectedNode()"
+        [policyId]="policyId()"
+      ></app-ai-command-panel>
     </aside>
   `,
   styles: [
     `
       :host { display: block; height: 100%; min-height: 0; min-width: 0; }
-      .sidebar { width: 100%; height: 100%; background: var(--surface-container-low); padding: 14px; overflow: auto; }
-      .panel { min-height: 100%; background: var(--surface-container-lowest); border-radius: 14px; padding: 16px; box-shadow: 0 4px 20px color-mix(in srgb, var(--on-surface) 8%, transparent); }
+      .sidebar { width: 100%; height: 100%; background: var(--surface-container-low); padding: 14px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+      .panel { flex: 1 0 auto; background: var(--surface-container-lowest); border-radius: 14px; padding: 16px; box-shadow: 0 4px 20px color-mix(in srgb, var(--on-surface) 8%, transparent); }
+      app-ai-command-panel { flex: 0 0 auto; }
       h2 { margin: 0; font-size: 1.1rem; font-family: Manrope, sans-serif; letter-spacing: -0.02em; color: var(--on-surface); }
       h3 { margin: 0; font-size: 1rem; font-family: Manrope, sans-serif; color: var(--on-surface); }
       .caption { margin: 6px 0 12px; color: var(--on-surface-variant); font-size: 0.8rem; font-family: Inter, sans-serif; }
@@ -235,8 +244,17 @@ interface LocalNodeData {
   ],
 })
 export class PropertySidebarComponent {
+  readonly policyId = input.required<string>();
   readonly selectedNode = input<SelectedNodeInfo | null>(null);
   readonly departments = input<Department[]>([]);
+
+  readonly aiBusy = input(false);
+  readonly aiError = input<string | null>(null);
+  readonly aiExplanation = input<string | null>(null);
+
+  @Output() readonly propertyUpdated = new EventEmitter<NodePropertyUpdate>();
+  @Output() readonly aiPrompt = new EventEmitter<string>();
+  @Output() readonly aiAudioPrompt = new EventEmitter<Blob>();
 
   readonly localNodeData = signal<LocalNodeData>(this.emptyLocalNode());
   private readonly baselineNodeData = signal<LocalNodeData | null>(null);

@@ -45,6 +45,51 @@ import { FileUploadComponent } from '../file-upload/file-upload.component';
                 }
               </select>
             }
+            @case ('DROPDOWN') {
+              <select [formControlName]="field.fieldName">
+                <option value="">Seleccionar…</option>
+                @for (opt of field.options ?? []; track opt) {
+                  <option [value]="opt">{{ opt }}</option>
+                }
+              </select>
+            }
+            @case ('CHECKBOX') {
+              <div class="checkbox-wrapper">
+                <input type="checkbox" [formControlName]="field.fieldName" />
+                <span>{{ field.placeholder ?? 'Seleccionar' }}</span>
+              </div>
+            }
+            @case ('TEXTAREA') {
+              <textarea [formControlName]="field.fieldName" [placeholder]="field.placeholder ?? ''" rows="4"></textarea>
+            }
+            @case ('TAGS') {
+              <div class="tags-wrapper">
+                <select [formControlName]="field.fieldName" multiple>
+                  @for (opt of field.options ?? []; track opt) {
+                    <option [value]="opt">{{ opt }}</option>
+                  }
+                </select>
+                <small>Mantén presionado Ctrl/Cmd para selección múltiple</small>
+              </div>
+            }
+            @case ('DATAGRID') {
+              <div class="datagrid-placeholder">
+                [Tabla de datos: {{ field.label }}]
+              </div>
+            }
+            @case ('BUTTON') {
+              <button type="button" class="action-btn">{{ field.label }}</button>
+            }
+            @case ('FILE') {
+              <app-file-upload
+                accept="*/*"
+                [label]="'Subir archivo ' + field.label"
+                (uploaded)="onFileUploaded(field.fieldName, $event.downloadUrl)"
+              ></app-file-upload>
+              @if (form.get(field.fieldName)?.value) {
+                <div class="file-preview">Archivo adjunto listo.</div>
+              }
+            }
             @case ('IMAGE') {
               <app-file-upload
                 accept="image/*"
@@ -83,10 +128,18 @@ import { FileUploadComponent } from '../file-upload/file-upload.component';
     .dynamic-form { display: flex; flex-direction: column; gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 6px; font-family: Inter, sans-serif; }
     .field span { color: var(--on-surface-variant); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
-    .field input:not([type="checkbox"]), .field select {
+    .field input:not([type="checkbox"]), .field select, .field textarea {
       border: none; border-radius: 8px; padding: 10px 12px;
       background: var(--surface-container-high); color: var(--on-surface);
+      font-family: Inter, sans-serif;
     }
+    .field textarea { resize: vertical; }
+    .checkbox-wrapper { display: flex; align-items: center; gap: 8px; }
+    .checkbox-wrapper span { text-transform: none; font-size: 0.9rem; }
+    .tags-wrapper { display: flex; flex-direction: column; gap: 4px; }
+    .tags-wrapper select { height: 100px; }
+    .datagrid-placeholder { border: 1px dashed var(--outline); padding: 20px; text-align: center; border-radius: 8px; color: var(--on-surface-variant); }
+    .action-btn { background: var(--surface-container-highest); color: var(--on-surface); border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; align-self: flex-start; }
     .preview { max-width: 200px; border-radius: 8px; margin-top: 6px; }
     .signature-canvas {
       border: 1px solid var(--outline-variant); border-radius: 8px;

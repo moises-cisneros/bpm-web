@@ -1,0 +1,9 @@
+<label class="field">
+  <span>Nivel de Acceso Documental</span>
+  <select [value]="permission" (change)="onChange($any($event.target).value)" [disabled]="disabled">
+    <option value="VIEW_ONLY">Solo ver (VIEW_ONLY)</option>
+    <option value="VIEW_EDIT">Ver y modificar (VIEW_EDIT)</option>
+    <option value="FULL_ACCESS">Acceso completo (FULL_ACCESS)</option>
+    <option value="NO_ACCESS">Sin acceso (NO_ACCESS)</option>
+  </select>
+</label>
